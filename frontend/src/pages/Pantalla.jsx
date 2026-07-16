@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from 'react';
 import { db } from '../firebase/config';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { PROVIDERS } from '../components/ProviderStrip';
+import LicensePlate from '../components/LicensePlate';
 import '../styles/Pantalla.css';
 
 export default function Pantalla() {
@@ -127,7 +128,7 @@ export default function Pantalla() {
         <div className="tv-footer__marquee">
           <div className="tv-footer__track">
             {[...PROVIDERS, ...PROVIDERS].map((p, i) => (
-              <div key={i} className="tv-brand-chip" style={{ background: p.bg }}>
+              <div key={i} className="tv-brand-logo">
                 <img src={p.src} alt={p.name} />
               </div>
             ))}
@@ -151,7 +152,7 @@ function IdleView({ proveedor }) {
 
         <div className="tv-idle__provider" key={proveedor.name}>
           <div className="tv-idle__provider-lbl">Trabajamos con las mejores marcas</div>
-          <div className="tv-idle__provider-card" style={{ background: proveedor.bg }}>
+          <div className="tv-idle__provider-card">
             <img src={proveedor.src} alt={proveedor.name} />
           </div>
           <div className="tv-idle__provider-name">{proveedor.name}</div>
@@ -180,8 +181,8 @@ function ReadyView({ servicio, total, idx }) {
       </div>
 
       <div className="tv-ready__plate-wrap">
-        <div className="tv-ready__plate-lbl">Chapa</div>
-        <div className="tv-ready__plate">{servicio.chapa}</div>
+        <div className="tv-ready__plate-lbl">Chapa del vehículo</div>
+        <LicensePlate value={servicio.chapa} size="lg" />
       </div>
 
       {total > 1 && (

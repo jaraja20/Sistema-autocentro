@@ -3,7 +3,7 @@ import { db } from '../firebase/config';
 import { collection, addDoc, getDocs, updateDoc, doc, query, where, onSnapshot } from 'firebase/firestore';
 import Ticket from './Ticket';
 import NasserBrand from '../components/NasserBrand';
-import ProviderStrip from '../components/ProviderStrip';
+import LicensePlate from '../components/LicensePlate';
 import '../styles/Operador.css';
 
 export default function Operador() {
@@ -353,7 +353,7 @@ export default function Operador() {
                     <div className="op-srv__body">
                       <div className="op-srv__client">
                         <strong>{srv.cliente}</strong>
-                        <span className="op-srv__plate">{srv.chapa}</span>
+                        <LicensePlate value={srv.chapa} size="sm" />
                       </div>
                       <div className="op-srv__meta">
                         <span>{srv.servicio_nombre}</span>
@@ -385,11 +385,7 @@ export default function Operador() {
         </section>
       </main>
 
-      {/* FOOTER — proveedores oficiales */}
-      <footer className="op-footer">
-        <ProviderStrip variant="footer" label="Distribuidor Oficial" />
-      </footer>
-
+      {/* MODAL TICKET */}
       {mostrarTicket && ticketActual && (
         <Ticket servicio={ticketActual} onClose={() => setMostrarTicket(false)} />
       )}

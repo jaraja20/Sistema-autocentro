@@ -1,14 +1,14 @@
 /**
- * ProviderStrip — franja premium con los proveedores oficiales de Nasser Cubiertas.
- * Uso: <ProviderStrip variant="footer" />  o  variant="header" | "compact" | "sidebar"
+ * ProviderStrip — logos de proveedores en fondo blanco puro, sin bordes
+ * Variantes: footer (grande), marquee (para pantalla TV)
  */
 import '../styles/ProviderStrip.css';
 
 const PROVIDERS = [
-  { name: 'Bridgestone', src: '/logos/bridgestone.webp', bg: '#ffffff' },
-  { name: 'Firestone',   src: '/logos/firestone.webp',   bg: '#000000' },
-  { name: 'Toyo Tires',  src: '/logos/toyo.png',         bg: '#ffffff' },
-  { name: 'Durable',     src: '/logos/durable.png',      bg: '#1e1e3a' },
+  { name: 'Bridgestone', src: '/logos/bridgestone.webp' },
+  { name: 'Firestone',   src: '/logos/firestone.webp' },
+  { name: 'Toyo Tires',  src: '/logos/toyo.png' },
+  { name: 'Durable',     src: '/logos/durable.png' },
 ];
 
 export default function ProviderStrip({ variant = 'footer', label = 'Distribuidor Oficial' }) {
@@ -17,12 +17,7 @@ export default function ProviderStrip({ variant = 'footer', label = 'Distribuido
       {label && <span className="provider-strip__label">{label}</span>}
       <div className="provider-strip__track">
         {PROVIDERS.map((p) => (
-          <div
-            key={p.name}
-            className="provider-chip"
-            style={{ background: p.bg }}
-            title={p.name}
-          >
+          <div key={p.name} className="provider-logo" title={p.name}>
             <img src={p.src} alt={p.name} loading="lazy" />
           </div>
         ))}

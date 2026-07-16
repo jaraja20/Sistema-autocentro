@@ -1,159 +1,83 @@
 .provider-strip {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 24px;
   width: 100%;
 }
 
 .provider-strip__label {
-  font-family: 'Inter', system-ui, sans-serif;
+  font-family: var(--font-body);
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 3px;
   text-transform: uppercase;
-  color: #9aa0a6;
+  color: var(--nasser-red);
   white-space: nowrap;
-  padding-right: 14px;
+  padding-right: 20px;
   border-right: 1px solid rgba(0, 0, 0, 0.08);
 }
 
 .provider-strip__track {
   display: flex;
-  gap: 14px;
+  gap: 40px;
   align-items: center;
   flex: 1;
   flex-wrap: wrap;
+  justify-content: center;
 }
 
-.provider-chip {
-  height: 42px;
-  min-width: 92px;
-  padding: 6px 14px;
-  border-radius: 8px;
+/* Logo limpio SIN borde, SIN sombra — solo el logo */
+.provider-logo {
+  height: 52px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
-  transition: transform 0.25s ease, box-shadow 0.25s ease;
-  overflow: hidden;
+  transition: transform 0.25s ease, filter 0.25s ease;
+  filter: none;
 }
 
-.provider-chip:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(196, 28, 59, 0.18);
+.provider-logo:hover {
+  transform: translateY(-2px) scale(1.05);
 }
 
-.provider-chip img {
-  max-height: 30px;
-  max-width: 100%;
+.provider-logo img {
+  max-height: 100%;
+  max-width: 180px;
   object-fit: contain;
   display: block;
 }
 
+/* Firestone tiene fondo negro en el logo original -> lo mostramos tal cual */
+/* Los demás tienen fondo blanco/transparente naturalmente */
+
 /* ============ VARIANT: FOOTER ============ */
 .provider-strip--footer {
-  background: linear-gradient(180deg, #ffffff 0%, #f7f4f0 100%);
-  border-top: 3px solid #c8102e;
-  padding: 22px 32px;
-  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.05);
-}
-
-.provider-strip--footer .provider-strip__label {
-  color: #c8102e;
-}
-
-/* ============ VARIANT: HEADER (dark) ============ */
-.provider-strip--header {
-  background: transparent;
-  padding: 0;
-}
-
-.provider-strip--header .provider-strip__label {
-  color: rgba(255, 255, 255, 0.55);
-  border-right-color: rgba(255, 255, 255, 0.15);
-}
-
-.provider-strip--header .provider-chip {
-  height: 34px;
-  min-width: 76px;
-  padding: 4px 10px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-}
-
-.provider-strip--header .provider-chip img {
-  max-height: 24px;
-}
-
-/* ============ VARIANT: COMPACT ============ */
-.provider-strip--compact {
-  padding: 10px 18px;
-  gap: 10px;
-}
-
-.provider-strip--compact .provider-strip__label {
-  font-size: 0.65rem;
-  letter-spacing: 2px;
-}
-
-.provider-strip--compact .provider-chip {
-  height: 32px;
-  min-width: 68px;
-  padding: 3px 8px;
-}
-
-.provider-strip--compact .provider-chip img {
-  max-height: 22px;
-}
-
-/* ============ VARIANT: SIDEBAR (vertical) ============ */
-.provider-strip--sidebar {
-  flex-direction: column;
-  gap: 20px;
-  padding: 24px 12px;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.6) 0%, rgba(0, 0, 0, 0.3) 100%);
-  backdrop-filter: blur(14px);
-  border-left: 3px solid #c8102e;
-  border-radius: 12px 0 0 12px;
-  height: 100%;
-}
-
-.provider-strip--sidebar .provider-strip__label {
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
-  border-right: none;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
-  padding: 0 0 14px 0;
-  color: rgba(255, 255, 255, 0.6);
-}
-
-.provider-strip--sidebar .provider-strip__track {
-  flex-direction: column;
-  gap: 12px;
-}
-
-.provider-strip--sidebar .provider-chip {
-  width: 100%;
-  height: 46px;
+  background: #ffffff;
+  border-top: 2px solid var(--nasser-red);
+  padding: 26px 40px;
 }
 
 /* Responsive */
 @media (max-width: 768px) {
   .provider-strip--footer {
-    padding: 16px;
+    padding: 18px 16px;
     flex-direction: column;
-    align-items: flex-start;
-    gap: 12px;
+    align-items: center;
+    gap: 14px;
   }
   .provider-strip__label {
     border-right: none;
     padding-right: 0;
+    text-align: center;
   }
   .provider-strip__track {
+    gap: 24px;
     justify-content: center;
-    width: 100%;
   }
-  .provider-strip--header .provider-strip__track {
-    gap: 8px;
+  .provider-logo {
+    height: 40px;
+  }
+  .provider-logo img {
+    max-width: 130px;
   }
 }

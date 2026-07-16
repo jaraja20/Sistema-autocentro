@@ -4,7 +4,6 @@ import {
   collection, addDoc, deleteDoc, doc, getDocs, query, where
 } from 'firebase/firestore';
 import NasserBrand from '../components/NasserBrand';
-import ProviderStrip from '../components/ProviderStrip';
 import '../styles/Admin.css';
 
 export default function Admin() {
@@ -147,10 +146,6 @@ export default function Admin() {
             <span>Pantalla TV</span>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M9 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round"/></svg>
           </a>
-        </div>
-
-        <div className="ad-sidebar__providers">
-          <ProviderStrip variant="sidebar" label="Proveedores oficiales" />
         </div>
       </aside>
 

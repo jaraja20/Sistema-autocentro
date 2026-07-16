@@ -3,7 +3,20 @@
    Premium con acentos rojos y negros de Nasser
    ============================================ */
 
+html, body, #root {
+  margin: 0 !important;
+  padding: 0 !important;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+}
+
 .tv-page {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
   width: 100vw;
   height: 100vh;
   overflow: hidden;
@@ -12,7 +25,6 @@
   font-family: var(--font-display), var(--font-body);
   display: grid;
   grid-template-rows: auto 1fr auto;
-  position: relative;
 }
 
 /* Fondo: checkered sutil animado */
@@ -45,7 +57,9 @@
   pointer-events: none;
 }
 
-.tv-page > * { position: relative; z-index: 1; }
+.tv-page > .tv-header,
+.tv-page > .tv-main,
+.tv-page > .tv-footer { position: relative; z-index: 1; }
 
 /* ===== HEADER ===== */
 .tv-header {
@@ -247,24 +261,22 @@
 }
 
 .tv-idle__provider-card {
-  padding: 34px 60px;
-  border-radius: 20px;
+  padding: 30px 60px;
+  border-radius: 0;
   min-width: 380px;
   min-height: 140px;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow:
-    0 20px 40px rgba(0, 0, 0, 0.10),
-    0 8px 16px rgba(0, 0, 0, 0.06),
-    0 0 0 1px rgba(0, 0, 0, 0.05);
-  border: 1px solid rgba(0, 0, 0, 0.04);
+  background: transparent !important;
+  border: none;
+  box-shadow: none;
   transition: all 0.35s ease;
 }
 
 .tv-idle__provider-card img {
-  max-height: 90px;
-  max-width: 280px;
+  max-height: 110px;
+  max-width: 340px;
   object-fit: contain;
 }
 
@@ -496,20 +508,17 @@
   to   { transform: translateX(-50%); }
 }
 
-.tv-brand-chip {
-  height: 58px;
-  min-width: 150px;
-  padding: 8px 22px;
-  border-radius: 12px;
+.tv-brand-logo {
+  height: 60px;
+  min-width: 130px;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.10);
-  border: 1px solid rgba(0, 0, 0, 0.06);
+  padding: 0 8px;
 }
 
-.tv-brand-chip img {
-  max-height: 40px;
+.tv-brand-logo img {
+  max-height: 48px;
   max-width: 100%;
   object-fit: contain;
 }
