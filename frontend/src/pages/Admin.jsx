@@ -1,0 +1,319 @@
+import { useState, useEffect } from 'react';
+import { db } from '../firebase/config';
+import {
+  collection, addDoc, deleteDoc, doc, getDocs, query, where
+} from 'firebase/firestore';
+import NasserBrand from '../components/NasserBrand';
+import ProviderStrip from '../components/ProviderStrip';
+import '../styles/Admin.css';
+
+export default function Admin() {
+  const [activeTab, setActiveTab] = useState('servicios');
+  const [serviciosTipos, setServiciosTipos] = useState([]);
+  const [operadores, setOperadores] = useState([]);
+  const [estadisticas, setEstadisticas] = useState({ cantidad: 0, monto: 0 });
+
+  const [nuevoServicio, setNuevoServicio] = useState({ nombre: '', descripcion: '' });
+  const [nuevoOperador, setNuevoOperador] = useState({ nombre: '', cedula: '' });
+
+  useEffect(() => {
+    cargarServicios();
+    cargarOperadores();
+    cargarEstadisticas();
+  }, []);
+
+  const cargarServicios = async () => {
+    try {
+      const snap = await getDocs(collection(db, 'servicios_tipos'));
+      setServiciosTipos(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+    } catch (e) { console.error(e); }
+  };
+
+  const cargarOperadores = async () => {
+    try {
+      const snap = await getDocs(collection(db, 'operadores'));
+      setOperadores(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+    } catch (e) { console.error(e); }
+  };
+
+  const cargarEstadisticas = async () => {
+    try {
+      const ahora = new Date();
+      const primeroDelMes = new Date(ahora.getFullYear(), ahora.getMonth(), 1);
+      const q = query(
+        collection(db, 'servicios'),
+        where('estado', '==', 'entregado'),
+        where('timestamp_inicio', '>=', primeroDelMes)
+      );
+      const snap = await getDocs(q);
+      let cantidad = 0, monto = 0;
+      snap.forEach(d => { cantidad++; monto += d.data().monto || 0; });
+      setEstadisticas({ cantidad, monto });
+    } catch (e) { console.error(e); }
+  };
+
+  const agregarServicio = async (e) => {
+    e.preventDefault();
+    if (!nuevoServicio.nombre.trim()) { alert('Completa el nombre del servicio'); return; }
+    try {
+      await addDoc(collection(db, 'servicios_tipos'), {
+        nombre: nuevoServicio.nombre,
+        descripcion: nuevoServicio.descripcion,
+        activo: true,
+        timestamp: new Date()
+      });
+      setNuevoServicio({ nombre: '', descripcion: '' });
+      cargarServicios();
+    } catch (e) { console.error(e); alert('Error al agregar servicio'); }
+  };
+
+  const eliminarServicio = async (id) => {
+    if (!confirm('¿Eliminar este servicio?')) return;
+    try { await deleteDoc(doc(db, 'servicios_tipos', id)); cargarServicios(); }
+    catch (e) { console.error(e); }
+  };
+
+  const agregarOperador = async (e) => {
+    e.preventDefault();
+    if (!nuevoOperador.nombre.trim() || !nuevoOperador.cedula.trim()) {
+      alert('Completa nombre y cédula'); return;
+    }
+    try {
+      await addDoc(collection(db, 'operadores'), {
+        nombre: nuevoOperador.nombre,
+        cedula: nuevoOperador.cedula,
+        activo: true,
+        timestamp: new Date()
+      });
+      setNuevoOperador({ nombre: '', cedula: '' });
+      cargarOperadores();
+    } catch (e) { console.error(e); alert('Error al agregar operador'); }
+  };
+
+  const eliminarOperador = async (id) => {
+    if (!confirm('¿Eliminar este operador?')) return;
+    try { await deleteDoc(doc(db, 'operadores', id)); cargarOperadores(); }
+    catch (e) { console.error(e); }
+  };
+
+  const promedio = estadisticas.cantidad > 0 ? estadisticas.monto / estadisticas.cantidad : 0;
+  const mesActual = new Date().toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+
+  const tabs = [
+    { id: 'servicios', label: 'Servicios', icon: (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M9 11H15M9 15H13M6 3H18C19.1046 3 20 3.89543 20 5V19C20 20.1046 19.1046 21 18 21H6C4.89543 21 4 20.1046 4 19V5C4 3.89543 4.89543 3 6 3Z"/>
+      </svg>) },
+    { id: 'operadores', label: 'Operadores', icon: (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M20 21V19C20 16.7909 18.2091 15 16 15H8C5.79086 15 4 16.7909 4 19V21M12 11C14.2091 11 16 9.20914 16 7C16 4.79086 14.2091 3 12 3C9.79086 3 8 4.79086 8 7C8 9.20914 9.79086 11 12 11Z"/>
+      </svg>) },
+    { id: 'estadisticas', label: 'Estadísticas', icon: (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M18 20V10M12 20V4M6 20V14"/>
+      </svg>) },
+  ];
+
+  return (
+    <div className="ad-page">
+      {/* Sidebar */}
+      <aside className="ad-sidebar" data-testid="admin-sidebar">
+        <div className="ad-sidebar__brand">
+          <NasserBrand subtitle="Administración" variant="dark" />
+        </div>
+
+        <nav className="ad-nav">
+          <div className="ad-nav__label">Gestión</div>
+          {tabs.map(t => (
+            <button
+              key={t.id}
+              className={`ad-nav__item ${activeTab === t.id ? 'is-active' : ''}`}
+              onClick={() => setActiveTab(t.id)}
+              data-testid={`tab-${t.id}`}
+            >
+              <span className="ad-nav__icon">{t.icon}</span>
+              <span>{t.label}</span>
+              {activeTab === t.id && <span className="ad-nav__arrow" />}
+            </button>
+          ))}
+        </nav>
+
+        <div className="ad-sidebar__quick">
+          <a href="/operador" className="ad-quick" data-testid="link-operador">
+            <span>Operador</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M9 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round"/></svg>
+          </a>
+          <a href="/pantalla" target="_blank" rel="noreferrer" className="ad-quick" data-testid="link-pantalla">
+            <span>Pantalla TV</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M9 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round"/></svg>
+          </a>
+        </div>
+
+        <div className="ad-sidebar__providers">
+          <ProviderStrip variant="sidebar" label="Proveedores oficiales" />
+        </div>
+      </aside>
+
+      {/* Contenido */}
+      <main className="ad-main">
+        <header className="ad-topbar">
+          <div>
+            <h1>{tabs.find(t => t.id === activeTab)?.label}</h1>
+            <p className="ad-topbar__crumb">Panel de administración · {mesActual}</p>
+          </div>
+          <div className="ad-topbar__pill">
+            <span className="ad-topbar__dot" /> Firebase conectado
+          </div>
+        </header>
+
+        {activeTab === 'servicios' && (
+          <section className="ad-section" data-testid="section-servicios">
+            <div className="ad-card">
+              <div className="ad-card__head">
+                <div>
+                  <h2>Agregar nuevo servicio</h2>
+                  <p>Estos aparecerán como opciones para el operador</p>
+                </div>
+              </div>
+              <form className="ad-form" onSubmit={agregarServicio}>
+                <div className="ad-input">
+                  <label>Nombre del servicio</label>
+                  <input type="text" placeholder="Ej: Alineación y balanceo"
+                    value={nuevoServicio.nombre}
+                    onChange={(e) => setNuevoServicio({ ...nuevoServicio, nombre: e.target.value })}
+                    data-testid="input-servicio-nombre" />
+                </div>
+                <div className="ad-input">
+                  <label>Descripción</label>
+                  <input type="text" placeholder="Descripción breve"
+                    value={nuevoServicio.descripcion}
+                    onChange={(e) => setNuevoServicio({ ...nuevoServicio, descripcion: e.target.value })}
+                    data-testid="input-servicio-descripcion" />
+                </div>
+                <button type="submit" className="ad-btn ad-btn--primary" data-testid="btn-add-servicio">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M12 5v14M5 12h14" strokeLinecap="round"/></svg>
+                  Agregar
+                </button>
+              </form>
+            </div>
+
+            <div className="ad-card ad-card--list">
+              <div className="ad-card__head">
+                <h2>Servicios registrados</h2>
+                <span className="ad-count">{serviciosTipos.length}</span>
+              </div>
+              {serviciosTipos.length === 0 ? (
+                <div className="ad-empty">Aún no hay servicios registrados</div>
+              ) : (
+                <ul className="ad-list">
+                  {serviciosTipos.map(s => (
+                    <li key={s.id} className="ad-item" data-testid={`servicio-${s.id}`}>
+                      <div className="ad-item__body">
+                        <strong>{s.nombre}</strong>
+                        <span>{s.descripcion || 'Sin descripción'}</span>
+                      </div>
+                      <button type="button" className="ad-btn-del" onClick={() => eliminarServicio(s.id)} data-testid={`btn-del-servicio-${s.id}`}>
+                        Eliminar
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </section>
+        )}
+
+        {activeTab === 'operadores' && (
+          <section className="ad-section" data-testid="section-operadores">
+            <div className="ad-card">
+              <div className="ad-card__head">
+                <div>
+                  <h2>Agregar operador</h2>
+                  <p>Personal habilitado para registrar servicios</p>
+                </div>
+              </div>
+              <form className="ad-form" onSubmit={agregarOperador}>
+                <div className="ad-input">
+                  <label>Nombre completo</label>
+                  <input type="text" placeholder="Ej: Carlos Martínez"
+                    value={nuevoOperador.nombre}
+                    onChange={(e) => setNuevoOperador({ ...nuevoOperador, nombre: e.target.value })}
+                    data-testid="input-operador-nombre" />
+                </div>
+                <div className="ad-input">
+                  <label>Cédula</label>
+                  <input type="text" placeholder="Ej: 1.234.567"
+                    value={nuevoOperador.cedula}
+                    onChange={(e) => setNuevoOperador({ ...nuevoOperador, cedula: e.target.value })}
+                    data-testid="input-operador-cedula" />
+                </div>
+                <button type="submit" className="ad-btn ad-btn--primary" data-testid="btn-add-operador">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M12 5v14M5 12h14" strokeLinecap="round"/></svg>
+                  Agregar
+                </button>
+              </form>
+            </div>
+
+            <div className="ad-card ad-card--list">
+              <div className="ad-card__head">
+                <h2>Operadores registrados</h2>
+                <span className="ad-count">{operadores.length}</span>
+              </div>
+              {operadores.length === 0 ? (
+                <div className="ad-empty">Aún no hay operadores registrados</div>
+              ) : (
+                <ul className="ad-list">
+                  {operadores.map(op => (
+                    <li key={op.id} className="ad-item" data-testid={`operador-${op.id}`}>
+                      <div className="ad-item__avatar">{op.nombre?.[0] || 'O'}</div>
+                      <div className="ad-item__body">
+                        <strong>{op.nombre}</strong>
+                        <span className="ad-item__mono">C.I. {op.cedula}</span>
+                      </div>
+                      <button type="button" className="ad-btn-del" onClick={() => eliminarOperador(op.id)} data-testid={`btn-del-operador-${op.id}`}>
+                        Eliminar
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </section>
+        )}
+
+        {activeTab === 'estadisticas' && (
+          <section className="ad-section ad-section--stats" data-testid="section-estadisticas">
+            <div className="ad-stats-grid">
+              <div className="ad-stat ad-stat--red">
+                <div className="ad-stat__label">Servicios entregados</div>
+                <div className="ad-stat__value" data-testid="stat-cantidad">{estadisticas.cantidad}</div>
+                <div className="ad-stat__foot">Mes en curso</div>
+              </div>
+              <div className="ad-stat ad-stat--dark">
+                <div className="ad-stat__label">Monto recaudado</div>
+                <div className="ad-stat__value" data-testid="stat-monto">
+                  ${estadisticas.monto.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </div>
+                <div className="ad-stat__foot">Acumulado del mes</div>
+              </div>
+              <div className="ad-stat">
+                <div className="ad-stat__label">Ticket promedio</div>
+                <div className="ad-stat__value" data-testid="stat-promedio">
+                  ${promedio.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </div>
+                <div className="ad-stat__foot">Por servicio</div>
+              </div>
+            </div>
+
+            <button className="ad-btn ad-btn--ghost" onClick={cargarEstadisticas} data-testid="btn-refrescar">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M21 12a9 9 0 1 1-6.219-8.56"/><path d="M21 3v6h-6"/>
+              </svg>
+              Refrescar datos
+            </button>
+          </section>
+        )}
+      </main>
+    </div>
+  );
+}

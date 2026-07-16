@@ -1,0 +1,106 @@
+/* ============================================
+   NASSER CUBIERTAS — Design System
+   Colores oficiales: blanco premium + rojo Nasser
+   ============================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@500;700&display=swap');
+
+:root {
+  /* Marca Nasser */
+  --nasser-red: #c8102e;
+  --nasser-red-deep: #9b0d24;
+  --nasser-red-glow: rgba(200, 16, 46, 0.35);
+  --nasser-checker: repeating-linear-gradient(
+    45deg,
+    #000 0 10px,
+    #fff 10px 20px
+  );
+
+  /* Neutros premium */
+  --ink: #0a0a0f;
+  --ink-2: #1a1a22;
+  --graphite: #2a2a35;
+  --slate: #464655;
+  --steel: #6b6b7a;
+  --mist: #a8a8b3;
+  --cloud: #e6e6ec;
+  --paper: #f6f4f0;
+  --paper-warm: #faf7f2;
+  --pure: #ffffff;
+
+  /* Estados */
+  --emerald: #0a8f5a;
+  --emerald-soft: rgba(10, 143, 90, 0.1);
+  --amber: #d97706;
+  --amber-soft: rgba(217, 119, 6, 0.12);
+  --sky: #0369a1;
+
+  /* Tipografía */
+  --font-body: 'Manrope', system-ui, -apple-system, sans-serif;
+  --font-display: 'Space Grotesk', 'Manrope', sans-serif;
+  --font-mono: 'JetBrains Mono', 'Courier New', monospace;
+
+  /* Radios y sombras */
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-xl: 20px;
+  --shadow-soft: 0 1px 2px rgba(10, 10, 15, 0.04), 0 4px 12px rgba(10, 10, 15, 0.05);
+  --shadow-lift: 0 8px 24px rgba(10, 10, 15, 0.08), 0 2px 6px rgba(10, 10, 15, 0.04);
+  --shadow-red: 0 8px 20px rgba(200, 16, 46, 0.28);
+
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--paper);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'ss01';
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+}
+
+#root {
+  width: 100%;
+  min-height: 100vh;
+}
+
+button {
+  font-family: inherit;
+}
+
+/* Utilidad checkered para acentos racing */
+.checkered-line {
+  height: 8px;
+  background-image: repeating-linear-gradient(
+    90deg,
+    #000 0 12px,
+    #fff 12px 24px
+  );
+  border-radius: 2px;
+}
+
+/* Scrollbar sutil */
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--cloud);
+  border-radius: 4px;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--mist);
+}
