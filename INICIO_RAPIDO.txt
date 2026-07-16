@@ -1,0 +1,91 @@
+═══════════════════════════════════════════════════════════════════════════════
+                    AUTOCENTRO NASSER - INICIO RÁPIDO
+═══════════════════════════════════════════════════════════════════════════════
+
+📁 UBICACIÓN DEL PROYECTO:
+   C:\Users\TI\AppData\Roaming\Claude\local-agent-mode-sessions\...\outputs\autocentro-nasser
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+✅ PASO 1: INSTALAR DEPENDENCIAS
+
+   Abre una terminal (cmd o PowerShell) y ejecuta:
+   
+   cd autocentro-nasser
+   npm install
+
+   ⏳ Esto toma 2-3 minutos aproximadamente.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+✅ PASO 2: INICIAR EL SERVIDOR
+
+   En la misma terminal, ejecuta:
+   
+   npm run dev
+
+   Verás algo como:
+   ➜  Local:   http://localhost:5173/
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+✅ PASO 3: ABRIR EN EL NAVEGADOR
+
+   PARA OPERADOR (Tablet/Notebook):
+   → http://localhost:5173/operador
+
+   PARA PANTALLA TV:
+   → http://localhost:5173/pantalla
+
+   ⚠️  Pantalla TV: Presiona F11 para pantalla completa
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📌 ACCESO DESDE OTRA COMPUTADORA (en la misma red)
+
+   1. Abre cmd y ejecuta: ipconfig
+   2. Busca "Dirección IPv4" (ejemplo: 192.168.1.100)
+   3. En otra PC, abre: http://192.168.1.100:5173/pantalla
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🚀 DEPLOY EN VERCEL (Producción)
+
+   1. Sube el proyecto a GitHub
+   2. Ve a https://vercel.com y haz login
+   3. Haz clic en "New Project"
+   4. Selecciona el repositorio
+   5. ¡Listo! Tu app estará en línea
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+📂 ARCHIVOS CREADOS:
+
+✓ src/firebase/config.js        → Configuración Firebase
+✓ src/pages/Operador.jsx        → Interfaz del operador
+✓ src/pages/Pantalla.jsx        → Pantalla de espera
+✓ src/styles/Operador.css       → Estilos operador
+✓ src/styles/Pantalla.css       → Estilos pantalla
+✓ src/App.jsx                   → Rutas principales
+✓ package.json                  → Dependencias actualizadas
+✓ README.md                      → Documentación completa
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+🔐 CONFIGURACIÓN FIREBASE
+
+   El proyecto está configurado con estas credenciales:
+   
+   Project ID: autocentro-nasser-matriz
+   Auth Domain: autocentro-nasser-matriz.firebaseapp.com
+   
+   ⚠️  IMPORTANTE: Las credenciales están incluidas en el código
+                   Esto es seguro para un proyecto privado/interno
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+❓ ¿NECESITAS AYUDA?
+
+   Revisa README.md para más detalles
+
+═══════════════════════════════════════════════════════════════════════════════
