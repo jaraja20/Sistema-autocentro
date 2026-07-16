@@ -6,8 +6,8 @@ import '../styles/ProviderStrip.css';
 
 const PROVIDERS = [
   { name: 'Bridgestone', src: '/logos/bridgestone.webp', bg: '#ffffff' },
-  { name: 'Firestone',   src: '/logos/firestone.png',    bg: '#000000' },
-  { name: 'Toyo Tires',  src: '/logos/toyo.webp',        bg: '#ffffff' },
+  { name: 'Firestone',   src: '/logos/firestone.webp',   bg: '#000000' },
+  { name: 'Toyo Tires',  src: '/logos/toyo.png',         bg: '#ffffff' },
   { name: 'Durable',     src: '/logos/durable.png',      bg: '#1e1e3a' },
 ];
 
