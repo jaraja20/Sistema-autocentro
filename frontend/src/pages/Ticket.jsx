@@ -17,9 +17,6 @@ export default function Ticket({ servicio, onClose }) {
 
   const fechaStr = fecha.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' });
   const horaStr = fecha.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-  const monto = Number(servicio.monto || 0).toLocaleString('es-ES', {
-    minimumFractionDigits: 2, maximumFractionDigits: 2,
-  });
 
   return (
     <div className="tk-overlay" onClick={onClose} data-testid="ticket-modal">
@@ -79,10 +76,6 @@ export default function Ticket({ servicio, onClose }) {
           <div className="tk-line">
             <span className="tk-line__k">Detalle</span>
             <span className="tk-line__v">{servicio.servicio_nombre || '—'}</span>
-          </div>
-          <div className="tk-line tk-line--total">
-            <span className="tk-line__k">TOTAL</span>
-            <span className="tk-line__v">$ {monto}</span>
           </div>
 
           <div className="tk-divider tk-divider--dashed" />

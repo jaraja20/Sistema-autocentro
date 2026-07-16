@@ -591,6 +591,7 @@
   transition: all 0.25s ease;
   position: relative;
   overflow: hidden;
+  cursor: pointer;
 }
 
 .op-srv::before {

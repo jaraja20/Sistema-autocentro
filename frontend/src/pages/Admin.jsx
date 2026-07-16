@@ -10,7 +10,7 @@ export default function Admin() {
   const [activeTab, setActiveTab] = useState('servicios');
   const [serviciosTipos, setServiciosTipos] = useState([]);
   const [operadores, setOperadores] = useState([]);
-  const [estadisticas, setEstadisticas] = useState({ cantidad: 0, monto: 0 });
+  const [estadisticas, setEstadisticas] = useState({ cantidad: 0, porServicio: {} });
 
   const [nuevoServicio, setNuevoServicio] = useState({ nombre: '', descripcion: '' });
   const [nuevoOperador, setNuevoOperador] = useState({ nombre: '', cedula: '' });
@@ -45,9 +45,14 @@ export default function Admin() {
         where('timestamp_inicio', '>=', primeroDelMes)
       );
       const snap = await getDocs(q);
-      let cantidad = 0, monto = 0;
-      snap.forEach(d => { cantidad++; monto += d.data().monto || 0; });
-      setEstadisticas({ cantidad, monto });
+      const porServicio = {};
+      let cantidad = 0;
+      snap.forEach(d => {
+        cantidad++;
+        const nombre = d.data().servicio_nombre || 'Sin especificar';
+        porServicio[nombre] = (porServicio[nombre] || 0) + 1;
+      });
+      setEstadisticas({ cantidad, porServicio });
     } catch (e) { console.error(e); }
   };
 
@@ -95,7 +100,7 @@ export default function Admin() {
     catch (e) { console.error(e); }
   };
 
-  const promedio = estadisticas.cantidad > 0 ? estadisticas.monto / estadisticas.cantidad : 0;
+  const porServicioEntries = Object.entries(estadisticas.porServicio).sort((a, b) => b[1] - a[1]);
   const mesActual = new Date().toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
 
   const tabs = [
@@ -285,20 +290,38 @@ export default function Admin() {
                 <div className="ad-stat__foot">Mes en curso</div>
               </div>
               <div className="ad-stat ad-stat--dark">
-                <div className="ad-stat__label">Monto recaudado</div>
-                <div className="ad-stat__value" data-testid="stat-monto">
-                  ${estadisticas.monto.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </div>
-                <div className="ad-stat__foot">Acumulado del mes</div>
-              </div>
-              <div className="ad-stat">
-                <div className="ad-stat__label">Ticket promedio</div>
-                <div className="ad-stat__value" data-testid="stat-promedio">
-                  ${promedio.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </div>
-                <div className="ad-stat__foot">Por servicio</div>
+                <div className="ad-stat__label">Tipos de servicio</div>
+                <div className="ad-stat__value" data-testid="stat-tipos">{porServicioEntries.length}</div>
+                <div className="ad-stat__foot">Diferentes en el mes</div>
               </div>
             </div>
+
+            {porServicioEntries.length > 0 && (
+              <div className="ad-card">
+                <div className="ad-card__head">
+                  <h2>Servicios más realizados</h2>
+                  <span className="ad-count">{porServicioEntries.length}</span>
+                </div>
+                <ul className="ad-breakdown">
+                  {porServicioEntries.map(([nombre, cant]) => {
+                    const pct = Math.round((cant / estadisticas.cantidad) * 100);
+                    return (
+                      <li key={nombre} className="ad-breakdown__item" data-testid={`bd-${nombre}`}>
+                        <div className="ad-breakdown__head">
+                          <strong>{nombre}</strong>
+                          <span>
+                            <b>{cant}</b> · {pct}%
+                          </span>
+                        </div>
+                        <div className="ad-breakdown__bar">
+                          <div className="ad-breakdown__bar-fill" style={{ width: `${pct}%` }} />
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
 
             <button className="ad-btn ad-btn--ghost" onClick={cargarEstadisticas} data-testid="btn-refrescar">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">

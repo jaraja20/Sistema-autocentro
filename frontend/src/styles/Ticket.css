@@ -333,69 +333,75 @@
 
 /* =============== PRINT =============== */
 @media print {
-  body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
+  @page {
+    size: 80mm auto;
+    margin: 0;
+  }
 
-  * {
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+    width: 80mm !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Ocultar todo por defecto */
+  body * {
+    visibility: hidden !important;
+  }
+
+  /* Mostrar solo el ticket térmico y sus hijos */
+  .tk-thermal,
+  .tk-thermal * {
+    visibility: visible !important;
+  }
+
+  /* Ubicar el ticket en la esquina superior izquierda para impresión */
+  .tk-thermal {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 80mm !important;
+    max-width: 80mm !important;
+    margin: 0 !important;
+    padding: 4px 4px !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: #fff !important;
+    overflow: visible !important;
+    display: block !important;
+    color: #000 !important;
+    font-size: 11px !important;
+  }
+
+  .tk-thermal * {
     color: #000 !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
 
-  /* Ocultar TODO menos el ticket */
-  body > *:not(.tk-overlay),
-  .tk-overlay > *:not(.tk-modal),
-  .tk-modal > *:not(.tk-thermal),
-  .no-print {
-    display: none !important;
-  }
-
-  .tk-overlay {
-    position: static !important;
-    background: none !important;
-    backdrop-filter: none !important;
-    padding: 0 !important;
-    display: block !important;
-  }
-
-  .tk-modal {
-    background: #fff !important;
-    box-shadow: none !important;
-    border-radius: 0 !important;
-    max-height: none !important;
-    width: auto !important;
-    max-width: none !important;
-    animation: none !important;
-    display: block !important;
-    overflow: visible !important;
-  }
-
-  .tk-thermal {
-    width: 80mm !important;
-    max-width: 80mm !important;
-    margin: 0 !important;
-    padding: 6px 4px !important;
-    border: none !important;
-    box-shadow: none !important;
-    font-size: 11px !important;
-    background: #fff !important;
-    overflow: visible !important;
-    display: block !important;
-  }
-
-  .tk-num-block {
+  /* Preservar el bloque negro invertido del número */
+  .tk-thermal .tk-num-block {
     background: #000 !important;
     color: #fff !important;
     margin: 0 -4px !important;
   }
-  .tk-num-block * { color: #fff !important; }
-
-  .tk-checker {
-    background-image: repeating-linear-gradient(90deg, #000 0 6px, #fff 6px 12px) !important;
+  .tk-thermal .tk-num-block * {
+    color: #fff !important;
   }
 
-  @page {
-    size: 80mm auto;
-    margin: 0;
+  /* Preservar franjas checkered */
+  .tk-thermal .tk-checker {
+    background-image: repeating-linear-gradient(90deg, #000 0 6px, #fff 6px 12px) !important;
+    background-color: #fff !important;
+  }
+
+  /* Nunca imprimir botones */
+  .no-print,
+  .tk-actions {
+    display: none !important;
   }
 }
 

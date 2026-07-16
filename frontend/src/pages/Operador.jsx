@@ -23,8 +23,7 @@ export default function Operador() {
     cliente_cedula: '',
     chapa: '',
     servicio_tipo_id: '',
-    servicio_nombre: '',
-    monto: ''
+    servicio_nombre: ''
   });
 
   const [filtroOperador, setFiltroOperador] = useState('');
@@ -95,7 +94,7 @@ export default function Operador() {
   const guardarServicio = async (e) => {
     e.preventDefault();
     if (!formData.operador_id || !formData.cliente.trim() || !formData.chapa.trim() ||
-        !formData.servicio_tipo_id || !formData.monto.toString().trim()) {
+        !formData.servicio_tipo_id) {
       alert('Completa todos los campos');
       return;
     }
@@ -110,7 +109,6 @@ export default function Operador() {
         chapa: formData.chapa,
         servicio_tipo_id: formData.servicio_tipo_id,
         servicio_nombre: formData.servicio_nombre,
-        monto: parseFloat(formData.monto),
         estado: 'en_proceso',
         timestamp_inicio: new Date(),
         anuncios_hechos: 0,
@@ -124,7 +122,7 @@ export default function Operador() {
       setFormData({
         operador_id: '', operador_nombre: '', operador_cedula: '',
         cliente: '', cliente_cedula: '', chapa: '',
-        servicio_tipo_id: '', servicio_nombre: '', monto: ''
+        servicio_tipo_id: '', servicio_nombre: ''
       });
       setNumero(numero + 1);
     } catch (error) {
@@ -260,33 +258,21 @@ export default function Operador() {
 
             <div className="op-fieldset">
               <span className="op-fieldset__label">Servicio</span>
-              <div className="op-row-2">
-                <div className="op-input-group">
-                  <label>Tipo de servicio</label>
-                  <select
-                    value={formData.servicio_tipo_id}
-                    onChange={(e) => {
-                      const srv = serviciosTipos.find(s => s.id === e.target.value);
-                      setFormData({ ...formData, servicio_tipo_id: e.target.value, servicio_nombre: srv?.nombre || '' });
-                    }}
-                    data-testid="select-servicio"
-                  >
-                    <option value="">— Seleccionar —</option>
-                    {serviciosTipos.map(srv => (
-                      <option key={srv.id} value={srv.id}>{srv.nombre}</option>
-                    ))}
-                  </select>
-                </div>
-                <div className="op-input-group">
-                  <label>Monto cobrado</label>
-                  <div className="op-input-currency">
-                    <span>$</span>
-                    <input type="number" placeholder="0.00" step="0.01"
-                      value={formData.monto}
-                      onChange={(e) => setFormData({ ...formData, monto: e.target.value })}
-                      data-testid="input-monto" />
-                  </div>
-                </div>
+              <div className="op-input-group">
+                <label>Tipo de servicio</label>
+                <select
+                  value={formData.servicio_tipo_id}
+                  onChange={(e) => {
+                    const srv = serviciosTipos.find(s => s.id === e.target.value);
+                    setFormData({ ...formData, servicio_tipo_id: e.target.value, servicio_nombre: srv?.nombre || '' });
+                  }}
+                  data-testid="select-servicio"
+                >
+                  <option value="">— Seleccionar —</option>
+                  {serviciosTipos.map(srv => (
+                    <option key={srv.id} value={srv.id}>{srv.nombre}</option>
+                  ))}
+                </select>
               </div>
             </div>
 
@@ -345,7 +331,15 @@ export default function Operador() {
             ) : (
               <div className="op-services__list">
                 {servicios.sort((a, b) => a.numero - b.numero).map(srv => (
-                  <div key={srv.id} className={`op-srv op-srv--${srv.estado}`} data-testid={`srv-${srv.numero}`}>
+                  <div
+                    key={srv.id}
+                    className={`op-srv op-srv--${srv.estado}`}
+                    data-testid={`srv-${srv.numero}`}
+                    onClick={() => reabrirTicket(srv)}
+                    role="button"
+                    tabIndex={0}
+                    title="Ver ticket"
+                  >
                     <div className="op-srv__num">
                       <span className="op-srv__hash">#</span>
                       {srv.numero}
@@ -365,7 +359,7 @@ export default function Operador() {
                       <span className="op-srv__pulse" />
                       {estadoLabel[srv.estado]}
                     </div>
-                    <div className="op-srv__actions">
+                    <div className="op-srv__actions" onClick={(e) => e.stopPropagation()}>
                       {srv.estado === 'en_proceso' && (
                         <button className="op-btn op-btn--ready" onClick={() => marcarComoTerminado(srv.id)} data-testid={`btn-culminar-${srv.numero}`}>
                           Marcar listo

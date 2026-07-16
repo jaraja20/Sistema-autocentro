@@ -27,34 +27,10 @@ html, body, #root {
   grid-template-rows: auto 1fr auto;
 }
 
-/* Fondo: checkered sutil animado */
-.tv-bg-checker {
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(45deg, rgba(200, 16, 46, 0.03) 25%, transparent 25%),
-    linear-gradient(-45deg, rgba(200, 16, 46, 0.03) 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, rgba(200, 16, 46, 0.03) 75%),
-    linear-gradient(-45deg, transparent 75%, rgba(200, 16, 46, 0.03) 75%);
-  background-size: 60px 60px;
-  background-position: 0 0, 0 30px, 30px -30px, -30px 0;
-  animation: tv-checker-move 30s linear infinite;
-  pointer-events: none;
-  opacity: 0.7;
-}
-
-@keyframes tv-checker-move {
-  from { background-position: 0 0, 0 30px, 30px -30px, -30px 0; }
-  to   { background-position: 60px 0, 60px 30px, 90px -30px, 30px 0; }
-}
-
+/* Fondo blanco puro — sin patrones ni glow */
+.tv-bg-checker,
 .tv-bg-glow {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(circle at 20% 25%, rgba(200, 16, 46, 0.10) 0%, transparent 45%),
-    radial-gradient(circle at 80% 75%, rgba(0, 0, 0, 0.06) 0%, transparent 50%);
-  pointer-events: none;
+  display: none;
 }
 
 .tv-page > .tv-header,
@@ -152,23 +128,8 @@ html, body, #root {
   justify-content: center;
   padding: 40px;
   min-height: 0;
-  position: relative;
+  background: #ffffff;
 }
-
-/* Sutiles adornos racing en las esquinas del main */
-.tv-main::before,
-.tv-main::after {
-  content: '';
-  position: absolute;
-  width: 140px;
-  height: 8px;
-  background-image: repeating-linear-gradient(90deg, #000 0 14px, #fff 14px 28px);
-  border-radius: 4px;
-  opacity: 0.35;
-  pointer-events: none;
-}
-.tv-main::before { top: 40px; left: 40px; }
-.tv-main::after { bottom: 40px; right: 40px; }
 
 /* ===== IDLE ===== */
 .tv-idle {
