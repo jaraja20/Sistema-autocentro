@@ -1,0 +1,32 @@
+{
+  "summary": "Frontend-only retest completed for the two requested fixes. Mobile scrolling is restored on Operador and Admin, including after navigating away from Pantalla. Pantalla still covers the full viewport with a pure-white layout and correctly scopes/removes body.tv-active. Admin statistics loaded and refreshed with 1 delivered service and 1 service-type breakdown, with no Firestore composite-index error. Production build and all three public deep-link smoke checks passed.",
+  "backend_issues": {
+    "critical": [],
+    "minor": []
+  },
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": []
+  },
+  "test_report_links": [
+    "/app/test_reports/iteration_2.json",
+    "/app/frontend/src/styles/Pantalla.css",
+    "/app/frontend/src/pages/Pantalla.jsx",
+    "/app/frontend/src/pages/Admin.jsx"
+  ],
+  "action_items": [],
+  "critical_code_review_comments": [],
+  "updated_files": [
+    "/app/test_reports/iteration_2.json"
+  ],
+  "success_rate": {
+    "backend": "N/A",
+    "frontend": "100%"
+  },
+  "seed_data_creation": "None; existing Firebase data was read only. Statistics returned 1 delivered service in July 2026 and one breakdown item.",
+  "should_call_test_agent_after_fix": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Verified at 390x844: Operador document max scroll 673px and Generar ticket became visible after scrolling to y=646; Admin Operadores had one record and reached document bottom at y=121. Verified at 1920x1080: Pantalla rect was exactly 1920x1080 at top/left 0, pure-white background, body/root overflow hidden only while mounted. Pantalla→Operador removed tv-active and restored scrolling. Admin statistics initial and refresh values were cantidad=1, tipos=1, breakdown=1 with no 'requires an index', FirebaseError, or statistics console errors. Public /operador, /admin, /pantalla returned HTTP 200. yarn build passed with only the existing >500 kB chunk warning.",
+  "rca_of_the_issue": "The fixes address both prior root causes: overflow:hidden is now conditional on body.tv-active and Pantalla removes that class during effect cleanup; Admin now executes only the single-field estado query and applies the month filter client-side, so Firestore no longer requires a composite index."
+}

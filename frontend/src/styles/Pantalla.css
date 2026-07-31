@@ -3,12 +3,14 @@
    Premium con acentos rojos y negros de Nasser
    ============================================ */
 
-html, body, #root {
+/* Bloquear scroll solo cuando la pantalla TV esté activa */
+body.tv-active,
+body.tv-active #root {
   margin: 0 !important;
   padding: 0 !important;
-  height: 100%;
-  width: 100%;
-  overflow: hidden;
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden !important;
 }
 
 .tv-page {

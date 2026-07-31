@@ -39,21 +39,24 @@ export default function Admin() {
     try {
       const ahora = new Date();
       const primeroDelMes = new Date(ahora.getFullYear(), ahora.getMonth(), 1);
-      const q = query(
-        collection(db, 'servicios'),
-        where('estado', '==', 'entregado'),
-        where('timestamp_inicio', '>=', primeroDelMes)
-      );
+      // Consulta con un solo where para evitar requerir índice compuesto en Firestore;
+      // filtramos por rango de fecha en cliente.
+      const q = query(collection(db, 'servicios'), where('estado', '==', 'entregado'));
       const snap = await getDocs(q);
       const porServicio = {};
       let cantidad = 0;
       snap.forEach(d => {
+        const data = d.data();
+        const ts = data.timestamp_inicio?.toDate
+          ? data.timestamp_inicio.toDate()
+          : (data.timestamp_inicio instanceof Date ? data.timestamp_inicio : null);
+        if (!ts || ts < primeroDelMes) return;
         cantidad++;
-        const nombre = d.data().servicio_nombre || 'Sin especificar';
+        const nombre = data.servicio_nombre || 'Sin especificar';
         porServicio[nombre] = (porServicio[nombre] || 0) + 1;
       });
       setEstadisticas({ cantidad, porServicio });
-    } catch (e) { console.error(e); }
+    } catch (e) { console.error('Error cargando estadísticas:', e); }
   };
 
   const agregarServicio = async (e) => {

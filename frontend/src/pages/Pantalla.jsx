@@ -14,8 +14,12 @@ export default function Pantalla() {
 
   // Reloj
   useEffect(() => {
+    document.body.classList.add('tv-active');
     const t = setInterval(() => setHora(new Date()), 1000);
-    return () => clearInterval(t);
+    return () => {
+      clearInterval(t);
+      document.body.classList.remove('tv-active');
+    };
   }, []);
 
   // Firestore listener
