@@ -10,17 +10,57 @@ export default function Pantalla() {
   const [hora, setHora] = useState(new Date());
   const [providerIdx, setProviderIdx] = useState(0);
   const [displayIdx, setDisplayIdx] = useState(0);
+  const [audioListo, setAudioListo] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
   const anunciadosRef = useRef(new Map());
 
-  // Reloj
+  // Reloj + tv-active class + fullscreen listener
   useEffect(() => {
     document.body.classList.add('tv-active');
     const t = setInterval(() => setHora(new Date()), 1000);
+    const onFs = () => setFullscreen(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', onFs);
     return () => {
       clearInterval(t);
+      document.removeEventListener('fullscreenchange', onFs);
       document.body.classList.remove('tv-active');
     };
   }, []);
+
+  // Precargar voces del TTS (algunos navegadores las cargan asincrónicamente)
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.speechSynthesis) return;
+    const cargar = () => window.speechSynthesis.getVoices();
+    cargar();
+    window.speechSynthesis.onvoiceschanged = cargar;
+    return () => { if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = null; };
+  }, []);
+
+  const activarPantalla = async () => {
+    // 1) Desbloquear TTS con un utterance silencioso dentro del gesto del usuario
+    try {
+      if (window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(' ');
+        u.volume = 0.01;
+        window.speechSynthesis.speak(u);
+        setAudioListo(true);
+      }
+    } catch (e) { console.warn('TTS unlock error:', e); }
+    // 2) Fullscreen (equivalente a F11)
+    try {
+      const el = document.documentElement;
+      if (el.requestFullscreen) await el.requestFullscreen();
+      else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
+    } catch (e) { console.warn('Fullscreen error:', e); }
+  };
+
+  const salirFullscreen = async () => {
+    try {
+      if (document.exitFullscreen) await document.exitFullscreen();
+      else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
+    } catch (e) { console.warn(e); }
+  };
 
   // Firestore listener
   useEffect(() => {
@@ -36,13 +76,15 @@ export default function Pantalla() {
     };
   }, []);
 
-  // Anuncios por voz
+  // Anuncios por voz — depende también de audioListo para que al activar,
+  // se anuncien los servicios que ya estaban listos antes del gesto del usuario.
   useEffect(() => {
+    if (!audioListo) return;
     const actualIds = new Set(servicios.map(s => s.id));
 
     anunciadosRef.current.forEach((timeoutId, servicioId) => {
       if (!actualIds.has(servicioId)) {
-        clearTimeout(timeoutId);
+        clearInterval(timeoutId);
         anunciadosRef.current.delete(servicioId);
       }
     });
@@ -56,7 +98,7 @@ export default function Pantalla() {
         anunciadosRef.current.set(servicio.id, timeoutId);
       }
     });
-  }, [servicios]);
+  }, [servicios, audioListo]);
 
   // Rotación de tickets cuando hay más de 1
   useEffect(() => {
@@ -76,6 +118,7 @@ export default function Pantalla() {
   }, []);
 
   const anunciarVoz = (servicio) => {
+    if (!audioListo) return; // no anunciar si el usuario aún no desbloqueó el audio
     const texto = `Ticket número ${servicio.numero}. ${servicio.cliente}. Su vehículo está listo.`;
     try {
       const u = new SpeechSynthesisUtterance(texto);
@@ -97,7 +140,51 @@ export default function Pantalla() {
 
   return (
     <div className="tv-page" data-testid="pantalla-tv">
-      {/* Fondo racing checkered animado */}
+      {/* Overlay inicial: pide interacción del usuario para desbloquear audio + fullscreen */}
+      {!audioListo && (
+        <div className="tv-activate-overlay" onClick={activarPantalla} data-testid="tv-activate-overlay">
+          <div className="tv-activate-card" onClick={(e) => e.stopPropagation()}>
+            <div className="tv-activate-icon" aria-hidden="true">
+              <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+              </svg>
+            </div>
+            <h2>Activar pantalla</h2>
+            <p>Tocá para iniciar el modo <strong>pantalla completa</strong> con anuncios por voz.</p>
+            <button className="tv-activate-btn" onClick={activarPantalla} data-testid="btn-activar-pantalla">
+              Iniciar
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Botones de control en la esquina */}
+      <div className="tv-controls" data-testid="tv-controls">
+        {!fullscreen && audioListo && (
+          <button type="button" className="tv-ctrl-btn" onClick={activarPantalla} title="Pantalla completa (F11)" data-testid="btn-fullscreen">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M3 8V5a2 2 0 0 1 2-2h3" />
+              <path d="M21 8V5a2 2 0 0 0-2-2h-3" />
+              <path d="M3 16v3a2 2 0 0 0 2 2h3" />
+              <path d="M21 16v3a2 2 0 0 1-2 2h-3" />
+            </svg>
+          </button>
+        )}
+        {fullscreen && (
+          <button type="button" className="tv-ctrl-btn" onClick={salirFullscreen} title="Salir de pantalla completa (Esc)" data-testid="btn-exit-fullscreen">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M8 3v3a2 2 0 0 1-2 2H3" />
+              <path d="M21 8h-3a2 2 0 0 1-2-2V3" />
+              <path d="M3 16h3a2 2 0 0 1 2 2v3" />
+              <path d="M16 21v-3a2 2 0 0 1 2-2h3" />
+            </svg>
+          </button>
+        )}
+      </div>
+
+      {/* Fondos */}
       <div className="tv-bg-checker" aria-hidden="true" />
       <div className="tv-bg-glow" aria-hidden="true" />
 

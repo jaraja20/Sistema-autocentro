@@ -39,6 +39,132 @@ body.tv-active #root {
 .tv-page > .tv-main,
 .tv-page > .tv-footer { position: relative; z-index: 1; }
 
+/* ===== OVERLAY DE ACTIVACIÓN ===== */
+.tv-activate-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 10, 15, 0.85);
+  backdrop-filter: blur(14px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  cursor: pointer;
+  animation: tv-fade-in 0.3s ease;
+}
+
+.tv-activate-card {
+  background: #fff;
+  border-radius: 20px;
+  padding: 44px 52px;
+  max-width: 460px;
+  text-align: center;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
+  border-top: 5px solid var(--nasser-red);
+  animation: tv-activate-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes tv-activate-in {
+  from { opacity: 0; transform: translateY(30px) scale(0.9); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.tv-activate-icon {
+  width: 96px;
+  height: 96px;
+  margin: 0 auto 20px;
+  background: linear-gradient(135deg, var(--nasser-red) 0%, var(--nasser-red-deep) 100%);
+  color: #fff;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 10px 30px rgba(200, 16, 46, 0.4);
+  animation: tv-activate-pulse 2s ease-in-out infinite;
+}
+
+@keyframes tv-activate-pulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 10px 30px rgba(200, 16, 46, 0.4); }
+  50% { transform: scale(1.06); box-shadow: 0 15px 40px rgba(200, 16, 46, 0.6); }
+}
+
+.tv-activate-card h2 {
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.5px;
+}
+
+.tv-activate-card p {
+  margin: 0 0 22px;
+  color: var(--slate);
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.tv-activate-card p strong {
+  color: var(--nasser-red);
+  font-weight: 700;
+}
+
+.tv-activate-btn {
+  padding: 14px 44px;
+  background: linear-gradient(135deg, var(--nasser-red) 0%, var(--nasser-red-deep) 100%);
+  color: #fff;
+  border: none;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(200, 16, 46, 0.35);
+  transition: all 0.25s ease;
+}
+
+.tv-activate-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(200, 16, 46, 0.5);
+}
+
+/* ===== CONTROLES ESQUINA ===== */
+.tv-controls {
+  position: fixed;
+  top: 18px;
+  right: 18px;
+  z-index: 10;
+  display: flex;
+  gap: 8px;
+}
+
+.tv-ctrl-btn {
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(8px);
+  color: var(--ink);
+  border-radius: 10px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  opacity: 0.5;
+}
+
+.tv-ctrl-btn:hover {
+  opacity: 1;
+  background: var(--nasser-red);
+  color: #fff;
+  border-color: var(--nasser-red);
+  transform: translateY(-1px);
+}
+
 /* ===== HEADER ===== */
 .tv-header {
   display: flex;
