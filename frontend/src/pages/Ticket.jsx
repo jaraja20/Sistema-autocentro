@@ -1,0 +1,160 @@
+import { useEffect } from 'react';
+import '../styles/Ticket.css';
+
+export default function Ticket({ servicio, onClose }) {
+  useEffect(() => {
+    if (servicio) {
+      const t = setTimeout(() => window.print(), 500);
+      return () => clearTimeout(t);
+    }
+  }, [servicio]);
+
+  if (!servicio) return null;
+
+  const fecha = servicio.timestamp_inicio?.toDate
+    ? servicio.timestamp_inicio.toDate()
+    : (servicio.timestamp_inicio instanceof Date ? servicio.timestamp_inicio : new Date());
+
+  const fechaStr = fecha.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  const horaStr = fecha.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+
+  return (
+    <div className="tk-overlay" onClick={onClose} data-testid="ticket-modal">
+      <div className="tk-modal" onClick={(e) => e.stopPropagation()}>
+        {/* TICKET IMPRIMIBLE — SOLO BLANCO Y NEGRO */}
+        <div className="tk-thermal" data-testid="ticket-thermal">
+          {/* CABECERA */}
+          <div className="tk-head">
+            <div className="tk-head__logo">
+              <img src="/logos/nasser.png" alt="Nasser Cubiertas" />
+            </div>
+            <div className="tk-head__brand">NASSER CUBIERTAS</div>
+            <div className="tk-head__slogan">AUTOCENTRO OFICIAL</div>
+          </div>
+
+          <div className="tk-checker" aria-hidden="true" />
+
+          {/* NÚMERO DE TICKET */}
+          <div className="tk-num-block">
+            <span className="tk-num-block__lbl">TICKET N°</span>
+            <span className="tk-num-block__val" data-testid="ticket-numero">
+              {String(servicio.numero).padStart(4, '0')}
+            </span>
+          </div>
+
+          <div className="tk-checker" aria-hidden="true" />
+
+          {/* FECHA / HORA */}
+          <div className="tk-row-inline">
+            <span>{fechaStr}</span>
+            <span>{horaStr} hs</span>
+          </div>
+
+          <div className="tk-divider tk-divider--dashed" />
+
+          {/* CLIENTE */}
+          <div className="tk-section-title">CLIENTE</div>
+          <div className="tk-line">
+            <span className="tk-line__k">Nombre</span>
+            <span className="tk-line__v">{servicio.cliente || '—'}</span>
+          </div>
+          {servicio.cliente_cedula && (
+            <div className="tk-line">
+              <span className="tk-line__k">C.I.</span>
+              <span className="tk-line__v">{servicio.cliente_cedula}</span>
+            </div>
+          )}
+          <div className="tk-line">
+            <span className="tk-line__k">Chapa</span>
+            <span className="tk-line__v tk-line__v--plate">{servicio.chapa || '—'}</span>
+          </div>
+
+          <div className="tk-divider tk-divider--dashed" />
+
+          {/* SERVICIO */}
+          <div className="tk-section-title">SERVICIO</div>
+          <div className="tk-line">
+            <span className="tk-line__k">Detalle</span>
+            <span className="tk-line__v">{servicio.servicio_nombre || '—'}</span>
+          </div>
+
+          <div className="tk-divider tk-divider--dashed" />
+
+          {/* OPERADOR */}
+          <div className="tk-section-title">OPERADOR</div>
+          <div className="tk-line">
+            <span className="tk-line__k">Atendido por</span>
+            <span className="tk-line__v">{servicio.operador_nombre || '—'}</span>
+          </div>
+          {servicio.operador_cedula && (
+            <div className="tk-line">
+              <span className="tk-line__k">C.I.</span>
+              <span className="tk-line__v">{servicio.operador_cedula}</span>
+            </div>
+          )}
+
+          <div className="tk-divider tk-divider--dashed" />
+
+          {/* MENSAJE */}
+          <div className="tk-message">
+            CONSERVÁ ESTE TICKET
+            <br />
+            Serás llamado por altavoz cuando
+            <br />
+            tu vehículo esté listo.
+          </div>
+
+          <div className="tk-checker" aria-hidden="true" />
+
+          {/* PROVEEDORES */}
+          <div className="tk-providers">
+            <div className="tk-providers__label">DISTRIBUIDOR OFICIAL</div>
+            <div className="tk-providers__row">
+              <span>BRIDGESTONE</span>
+              <span>·</span>
+              <span>FIRESTONE</span>
+            </div>
+            <div className="tk-providers__row">
+              <span>TOYO TIRES</span>
+              <span>·</span>
+              <span>DURABLE</span>
+            </div>
+          </div>
+
+          <div className="tk-divider" />
+
+          {/* FOOTER */}
+          <div className="tk-foot">
+            <div>www.nassercubiertas.com</div>
+            <div className="tk-foot__thanks">¡ GRACIAS POR SU CONFIANZA !</div>
+          </div>
+
+          {/* Barcode simulado */}
+          <div className="tk-barcode" aria-hidden="true">
+            <div className="tk-barcode__bars">
+              {Array.from({ length: 44 }).map((_, i) => (
+                <span key={i} style={{ width: `${1 + (i * 7) % 4}px` }} />
+              ))}
+            </div>
+            <div className="tk-barcode__num">
+              *{String(servicio.numero).padStart(6, '0')}*
+            </div>
+          </div>
+        </div>
+
+        {/* Acciones (no se imprimen) */}
+        <div className="tk-actions no-print">
+          <button className="tk-btn tk-btn--primary" onClick={() => window.print()} data-testid="btn-imprimir">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z"/>
+            </svg>
+            Imprimir ticket
+          </button>
+          <button className="tk-btn tk-btn--ghost" onClick={onClose} data-testid="btn-cerrar-ticket">
+            Cerrar
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

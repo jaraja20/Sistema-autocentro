@@ -1,0 +1,83 @@
+.provider-strip {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  width: 100%;
+}
+
+.provider-strip__label {
+  font-family: var(--font-body);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--nasser-red);
+  white-space: nowrap;
+  padding-right: 20px;
+  border-right: 1px solid rgba(0, 0, 0, 0.08);
+}
+
+.provider-strip__track {
+  display: flex;
+  gap: 40px;
+  align-items: center;
+  flex: 1;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+/* Logo limpio SIN borde, SIN sombra — solo el logo */
+.provider-logo {
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.25s ease, filter 0.25s ease;
+  filter: none;
+}
+
+.provider-logo:hover {
+  transform: translateY(-2px) scale(1.05);
+}
+
+.provider-logo img {
+  max-height: 100%;
+  max-width: 180px;
+  object-fit: contain;
+  display: block;
+}
+
+/* Firestone tiene fondo negro en el logo original -> lo mostramos tal cual */
+/* Los demás tienen fondo blanco/transparente naturalmente */
+
+/* ============ VARIANT: FOOTER ============ */
+.provider-strip--footer {
+  background: #ffffff;
+  border-top: 2px solid var(--nasser-red);
+  padding: 26px 40px;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .provider-strip--footer {
+    padding: 18px 16px;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+  .provider-strip__label {
+    border-right: none;
+    padding-right: 0;
+    text-align: center;
+  }
+  .provider-strip__track {
+    gap: 24px;
+    justify-content: center;
+  }
+  .provider-logo {
+    height: 40px;
+  }
+  .provider-logo img {
+    max-width: 130px;
+  }
+}

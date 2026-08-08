@@ -1,0 +1,19 @@
+// Firestore Security Rules — Autocentro Nasser
+// Deploy: en Firebase Console → Firestore Database → Rules → pegá esto → Publish
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Colecciones internas del autocentro: lectura/escritura pública desde el frontend.
+    // (No hay autenticación implementada aún; si querés proteger con login/JWT,
+    //  reemplazá `true` por `request.auth != null`.)
+    match /operadores/{doc}       { allow read, write: if true; }
+    match /servicios_tipos/{doc}  { allow read, write: if true; }
+    match /servicios/{doc}        { allow read, write: if true; }
+
+    // Bloquea cualquier otra colección por defecto.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

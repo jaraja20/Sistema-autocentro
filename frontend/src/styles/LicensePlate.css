@@ -1,0 +1,164 @@
+/* ============================================
+   LICENSE PLATE — Chapa oficial Paraguay
+   Rojo: 3 letras + 3 números
+   Azul: 4 letras + 3 números
+   ============================================ */
+
+.lp {
+  display: inline-flex;
+  flex-direction: column;
+  background: #ffffff;
+  border-radius: 8px;
+  overflow: hidden;
+  font-family: 'Manrope', 'Arial Narrow', 'Arial', sans-serif;
+  font-weight: 900;
+  color: #000;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+  position: relative;
+  isolation: isolate;
+}
+
+/* --- Header (bandera + país + escudo) --- */
+.lp__header {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  color: #000;
+  min-height: 20%;
+}
+
+.lp__flag {
+  display: inline-flex;
+  flex-direction: column;
+  width: 14px;
+  height: 10px;
+  border: 0.5px solid rgba(0, 0, 0, 0.3);
+  border-radius: 1px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.lp__flag > span {
+  flex: 1;
+  display: block;
+}
+.lp__flag-red { background: #d52b1e; }
+.lp__flag-white { background: #ffffff; }
+.lp__flag-blue { background: #0038a8; }
+
+.lp__country {
+  font-family: 'Arial Narrow', 'Arial', sans-serif;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-align: center;
+  font-size: 0.75em;
+  line-height: 1;
+}
+
+/* Escudo simulado (círculo pequeño) */
+.lp__seal {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 1px solid #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.lp__seal-inner {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #d52b1e 0%, #0038a8 100%);
+}
+
+/* --- Valor (letras grandes) --- */
+.lp__value {
+  padding: 0.15em 0.4em 0.25em;
+  font-size: 1em;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-align: center;
+  font-family: 'Manrope', 'Arial Narrow', sans-serif;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ============ TIPO ROJO (3+3, letras rojas) ============ */
+.lp--red {
+  background: #ffffff;
+  border: 3px solid #d52b1e;
+}
+.lp--red .lp__header {
+  color: #000;
+  border-bottom: none;
+  background: #ffffff;
+}
+.lp--red .lp__country {
+  color: #000;
+}
+.lp--red .lp__value {
+  color: #d52b1e;
+  font-weight: 900;
+}
+
+/* ============ TIPO AZUL (4+3, header azul) ============ */
+.lp--blue {
+  background: #ffffff;
+  border: 2px solid #0038a8;
+}
+.lp--blue .lp__header {
+  background: #0038a8;
+  color: #ffffff;
+  padding: 4px 8px;
+}
+.lp--blue .lp__country {
+  color: #ffffff;
+}
+.lp--blue .lp__flag {
+  border-color: rgba(255, 255, 255, 0.4);
+}
+.lp--blue .lp__value {
+  color: #000;
+  padding-top: 0.2em;
+  padding-bottom: 0.28em;
+}
+
+/* ============ TAMAÑOS ============ */
+.lp--sm {
+  font-size: 14px;
+  border-radius: 5px;
+  min-width: 90px;
+}
+.lp--sm.lp--red { border-width: 2px; }
+.lp--sm .lp__flag { width: 10px; height: 7px; }
+.lp--sm .lp__seal { width: 9px; height: 9px; }
+.lp--sm .lp__seal-inner { width: 4px; height: 4px; }
+.lp--sm .lp__country { font-size: 0.65em; letter-spacing: 1px; }
+.lp--sm .lp__value { font-size: 1.05em; letter-spacing: 0.05em; }
+
+.lp--md {
+  font-size: 22px;
+  min-width: 160px;
+}
+
+.lp--lg {
+  font-size: 72px;
+  border-radius: 14px;
+  min-width: 520px;
+}
+.lp--lg.lp--red { border-width: 6px; }
+.lp--lg.lp--blue { border-width: 3px; }
+.lp--lg .lp__flag { width: 32px; height: 22px; border-radius: 2px; }
+.lp--lg .lp__seal { width: 26px; height: 26px; }
+.lp--lg .lp__seal-inner { width: 14px; height: 14px; }
+.lp--lg .lp__country { font-size: 0.24em; letter-spacing: 5px; }
+.lp--lg .lp__header { padding: 8px 20px; gap: 14px; }
+.lp--lg .lp__value {
+  padding: 0.1em 0.3em 0.18em;
+  letter-spacing: 0.12em;
+}
