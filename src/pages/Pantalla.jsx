@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, useCallback } from 'react';
 import { db } from '../firebase/config';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import '../styles/Pantalla.css';
@@ -31,7 +31,7 @@ export default function Pantalla() {
       activadoRef.current = true;
       handleActivarPantalla();
     }
-  }, []);
+  }, [handleActivarPantalla]);
 
   // Precargar voces del TTS
   useEffect(() => {
@@ -42,7 +42,7 @@ export default function Pantalla() {
     return () => { if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = null; };
   }, []);
 
-  const handleActivarPantalla = async () => {
+  const handleActivarPantalla = useCallback(async () => {
     // 1) Mostrar servicios INMEDIATAMENTE
     setAudioListo(true);
 
@@ -62,9 +62,9 @@ export default function Pantalla() {
       if (el.requestFullscreen) await el.requestFullscreen();
       else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
     } catch (e) { console.warn('Fullscreen error:', e); }
-  };
+  }, []);
 
-  const activarPantalla = () => handleActivarPantalla();
+  const activarPantalla = handleActivarPantalla;
 
   const salirFullscreen = async () => {
     try {
