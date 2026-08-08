@@ -25,11 +25,15 @@ export default function Pantalla() {
     };
   }, []);
 
-  // Activar pantalla automáticamente al cargar
+  // Activar pantalla automáticamente al cargar si viene del botón
   useEffect(() => {
     if (!activadoRef.current) {
       activadoRef.current = true;
-      handleActivarPantalla();
+      const autoActivar = localStorage.getItem('pantalla_auto_activar');
+      if (autoActivar === 'true') {
+        localStorage.removeItem('pantalla_auto_activar');
+        handleActivarPantalla();
+      }
     }
   }, [handleActivarPantalla]);
 
