@@ -6,7 +6,8 @@ import '../styles/Pantalla.css';
 export default function Pantalla() {
   const [servicios, setServicios] = useState([]);
   const [hora, setHora] = useState(new Date());
-  const [audioListo, setAudioListo] = useState(false);
+  // Si viene del localStorage, ya está listo desde el inicio
+  const [audioListo, setAudioListo] = useState(() => localStorage.getItem('pantalla_auto_activar') === 'true');
   const [fullscreen, setFullscreen] = useState(false);
   const [displayIdx, setDisplayIdx] = useState(0);
   const anunciadosRef = useRef(new Map());
@@ -32,7 +33,10 @@ export default function Pantalla() {
       const autoActivar = localStorage.getItem('pantalla_auto_activar');
       if (autoActivar === 'true') {
         localStorage.removeItem('pantalla_auto_activar');
-        handleActivarPantalla();
+        // Agregar delay para que la ventana se estabilice antes de fullscreen
+        setTimeout(() => {
+          handleActivarPantalla();
+        }, 500);
       }
     }
   }, [handleActivarPantalla]);
@@ -60,12 +64,21 @@ export default function Pantalla() {
       }
     } catch (e) { console.warn('TTS unlock error:', e); }
 
-    // 3) Fullscreen
-    try {
-      const el = document.documentElement;
-      if (el.requestFullscreen) await el.requestFullscreen();
-      else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
-    } catch (e) { console.warn('Fullscreen error:', e); }
+    // 3) Fullscreen con reintentos
+    const intentarFullscreen = async () => {
+      try {
+        const el = document.documentElement;
+        if (el.requestFullscreen) await el.requestFullscreen();
+        else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
+      } catch (e) {
+        console.warn('Fullscreen error, reintentando...:', e);
+        // Reintentar después de 300ms
+        setTimeout(intentarFullscreen, 300);
+      }
+    };
+
+    // Pequeño delay antes de intentar fullscreen
+    setTimeout(intentarFullscreen, 100);
   }, []);
 
   const activarPantalla = handleActivarPantalla;
