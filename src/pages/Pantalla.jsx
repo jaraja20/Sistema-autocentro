@@ -10,6 +10,7 @@ export default function Pantalla() {
   const [fullscreen, setFullscreen] = useState(false);
   const [displayIdx, setDisplayIdx] = useState(0);
   const anunciadosRef = useRef(new Map());
+  const activadoRef = useRef(false);
 
   // Reloj + tv-active class + fullscreen listener
   useEffect(() => {
@@ -24,6 +25,14 @@ export default function Pantalla() {
     };
   }, []);
 
+  // Activar pantalla automáticamente al cargar
+  useEffect(() => {
+    if (!activadoRef.current) {
+      activadoRef.current = true;
+      handleActivarPantalla();
+    }
+  }, []);
+
   // Precargar voces del TTS
   useEffect(() => {
     if (typeof window === 'undefined' || !window.speechSynthesis) return;
@@ -33,24 +42,29 @@ export default function Pantalla() {
     return () => { if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = null; };
   }, []);
 
-  const activarPantalla = async () => {
-    // 1) Desbloquear TTS
+  const handleActivarPantalla = async () => {
+    // 1) Mostrar servicios INMEDIATAMENTE
+    setAudioListo(true);
+
+    // 2) Desbloquear TTS
     try {
       if (window.speechSynthesis) {
         window.speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(' ');
         u.volume = 0.01;
         window.speechSynthesis.speak(u);
-        setAudioListo(true);
       }
     } catch (e) { console.warn('TTS unlock error:', e); }
-    // 2) Fullscreen
+
+    // 3) Fullscreen
     try {
       const el = document.documentElement;
       if (el.requestFullscreen) await el.requestFullscreen();
       else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
     } catch (e) { console.warn('Fullscreen error:', e); }
   };
+
+  const activarPantalla = () => handleActivarPantalla();
 
   const salirFullscreen = async () => {
     try {
