@@ -10,8 +10,12 @@ export default function Pantalla() {
   const [hora, setHora] = useState(new Date());
   const [providerIdx, setProviderIdx] = useState(0);
   const [displayIdx, setDisplayIdx] = useState(0);
-  const [audioListo, setAudioListo] = useState(true); // SIEMPRE true, sin overlay
+  const [audioListo, setAudioListo] = useState(true);
   const [fullscreen, setFullscreen] = useState(false);
+  const [zoom, setZoom] = useState(() => {
+    const saved = localStorage.getItem('tv-zoom');
+    return saved ? parseFloat(saved) : 1;
+  });
   const anunciadosRef = useRef(new Map());
   const activadoRef = useRef(false);
 
@@ -91,6 +95,18 @@ export default function Pantalla() {
     } catch (e) { console.warn(e); }
   };
 
+  const aumentarZoom = () => {
+    const newZoom = Math.min(zoom + 0.1, 2);
+    setZoom(newZoom);
+    localStorage.setItem('tv-zoom', newZoom.toString());
+  };
+
+  const disminuirZoom = () => {
+    const newZoom = Math.max(zoom - 0.1, 0.6);
+    setZoom(newZoom);
+    localStorage.setItem('tv-zoom', newZoom.toString());
+  };
+
   // Firestore listener
   useEffect(() => {
     const q = query(collection(db, 'servicios'), where('estado', '==', 'culminado'));
@@ -168,7 +184,13 @@ export default function Pantalla() {
   const fechaTxt = hora.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
 
   return (
-    <div className="tv-page" data-testid="pantalla-tv">
+    <div className="tv-page" data-testid="pantalla-tv" style={{ transform: `scale(${zoom})`, transformOrigin: 'top center' }}>
+      {/* Botones Zoom */}
+      <div className="tv-zoom-controls">
+        <button className="tv-zoom-btn" onClick={disminuirZoom} title="Disminuir (-)">−</button>
+        <span className="tv-zoom-display">{Math.round(zoom * 100)}%</span>
+        <button className="tv-zoom-btn" onClick={aumentarZoom} title="Aumentar (+)">+</button>
+      </div>
 
       {/* Botones de control en la esquina */}
       <div className="tv-controls" data-testid="tv-controls">

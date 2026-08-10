@@ -50,6 +50,50 @@ body.tv-active #root {
 .tv-page > .tv-main,
 .tv-page > .tv-footer { position: relative; z-index: 1; }
 
+/* ===== ZOOM CONTROLS ===== */
+.tv-zoom-controls {
+  position: fixed;
+  top: 18px;
+  left: 18px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: rgba(255, 255, 255, 0.9);
+  padding: 10px 16px;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.tv-zoom-btn {
+  width: 32px;
+  height: 32px;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  background: var(--nasser-red);
+  color: #fff;
+  border-radius: 6px;
+  font-size: 1.2rem;
+  font-weight: bold;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+.tv-zoom-btn:hover {
+  background: var(--nasser-red-deep);
+  transform: scale(1.1);
+}
+
+.tv-zoom-display {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ink);
+  min-width: 50px;
+  text-align: center;
+}
+
 /* ===== CONTROLES ESQUINA ===== */
 .tv-controls {
   position: fixed;
