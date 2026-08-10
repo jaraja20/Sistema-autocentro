@@ -57,41 +57,34 @@ body.tv-active #root {
   left: 18px;
   z-index: 20;
   display: flex;
-  align-items: center;
-  gap: 12px;
-  background: rgba(255, 255, 255, 0.9);
-  padding: 10px 16px;
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  gap: 6px;
 }
 
 .tv-zoom-btn {
-  width: 32px;
-  height: 32px;
-  border: 1px solid rgba(0, 0, 0, 0.2);
-  background: var(--nasser-red);
-  color: #fff;
-  border-radius: 6px;
-  font-size: 1.2rem;
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(8px);
+  color: var(--ink);
+  border-radius: 10px;
+  font-size: 1.1rem;
   font-weight: bold;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   transition: all 0.2s ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  opacity: 0.5;
 }
 
 .tv-zoom-btn:hover {
-  background: var(--nasser-red-deep);
-  transform: scale(1.1);
-}
-
-.tv-zoom-display {
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--ink);
-  min-width: 50px;
-  text-align: center;
+  opacity: 1;
+  background: var(--nasser-red);
+  color: #fff;
+  border-color: var(--nasser-red);
+  transform: translateY(-1px);
 }
 
 /* ===== CONTROLES ESQUINA ===== */

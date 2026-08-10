@@ -99,12 +99,14 @@ export default function Pantalla() {
     const newZoom = Math.min(zoom + 0.1, 2);
     setZoom(newZoom);
     localStorage.setItem('tv-zoom', newZoom.toString());
+    document.documentElement.style.zoom = newZoom;
   };
 
   const disminuirZoom = () => {
     const newZoom = Math.max(zoom - 0.1, 0.6);
     setZoom(newZoom);
     localStorage.setItem('tv-zoom', newZoom.toString());
+    document.documentElement.style.zoom = newZoom;
   };
 
   // Firestore listener
@@ -183,13 +185,17 @@ export default function Pantalla() {
   const horaTxt = hora.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
   const fechaTxt = hora.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
 
+  // Aplicar zoom a documento
+  useEffect(() => {
+    document.documentElement.style.zoom = zoom;
+  }, [zoom]);
+
   return (
-    <div className="tv-page" data-testid="pantalla-tv" style={{ transform: `scale(${zoom})`, transformOrigin: 'top center' }}>
-      {/* Botones Zoom */}
+    <div className="tv-page" data-testid="pantalla-tv">
+      {/* Botones Zoom - Sutiles */}
       <div className="tv-zoom-controls">
-        <button className="tv-zoom-btn" onClick={disminuirZoom} title="Disminuir (-)">−</button>
-        <span className="tv-zoom-display">{Math.round(zoom * 100)}%</span>
-        <button className="tv-zoom-btn" onClick={aumentarZoom} title="Aumentar (+)">+</button>
+        <button className="tv-zoom-btn" onClick={disminuirZoom} title="Disminuir">−</button>
+        <button className="tv-zoom-btn" onClick={aumentarZoom} title="Aumentar">+</button>
       </div>
 
       {/* Botones de control en la esquina */}
