@@ -10,16 +10,42 @@ export default function Pantalla() {
   const [hora, setHora] = useState(new Date());
   const [providerIdx, setProviderIdx] = useState(0);
   const [displayIdx, setDisplayIdx] = useState(0);
-  const [audioListo, setAudioListo] = useState(false);
+  const [audioListo, setAudioListo] = useState(true); // SIEMPRE true, sin overlay
   const [fullscreen, setFullscreen] = useState(false);
   const anunciadosRef = useRef(new Map());
+  const activadoRef = useRef(false);
 
-  // Reloj + tv-active class + fullscreen listener
+  // Reloj + tv-active class + fullscreen listener + auto-activate
   useEffect(() => {
     document.body.classList.add('tv-active');
     const t = setInterval(() => setHora(new Date()), 1000);
     const onFs = () => setFullscreen(!!document.fullscreenElement);
     document.addEventListener('fullscreenchange', onFs);
+
+    // Auto-activate fullscreen + TTS on mount
+    if (!activadoRef.current) {
+      activadoRef.current = true;
+      setTimeout(() => {
+        // TTS
+        if (window.speechSynthesis) {
+          try {
+            window.speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(' ');
+            u.volume = 0.01;
+            window.speechSynthesis.speak(u);
+          } catch (e) {
+            console.warn('TTS error:', e);
+          }
+        }
+        // Fullscreen
+        const el = document.documentElement;
+        const promise = el.requestFullscreen ? el.requestFullscreen() : el.webkitRequestFullscreen?.();
+        if (promise) {
+          promise.catch(() => console.warn('Fullscreen bloqueado'));
+        }
+      }, 600);
+    }
+
     return () => {
       clearInterval(t);
       document.removeEventListener('fullscreenchange', onFs);
@@ -140,25 +166,6 @@ export default function Pantalla() {
 
   return (
     <div className="tv-page" data-testid="pantalla-tv">
-      {/* Overlay inicial: pide interacción del usuario para desbloquear audio + fullscreen */}
-      {!audioListo && (
-        <div className="tv-activate-overlay" onClick={activarPantalla} data-testid="tv-activate-overlay">
-          <div className="tv-activate-card" onClick={(e) => e.stopPropagation()}>
-            <div className="tv-activate-icon" aria-hidden="true">
-              <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-                <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-              </svg>
-            </div>
-            <h2>Activar pantalla</h2>
-            <p>Tocá para iniciar el modo <strong>pantalla completa</strong> con anuncios por voz.</p>
-            <button className="tv-activate-btn" onClick={activarPantalla} data-testid="btn-activar-pantalla">
-              Iniciar
-            </button>
-          </div>
-        </div>
-      )}
 
       {/* Botones de control en la esquina */}
       <div className="tv-controls" data-testid="tv-controls">
