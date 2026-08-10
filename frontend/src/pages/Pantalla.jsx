@@ -26,14 +26,14 @@ export default function Pantalla() {
     if (!activadoRef.current) {
       activadoRef.current = true;
       setTimeout(() => {
-        // TTS unlock
+        // TTS unlock - volumen ALTO
         if (window.speechSynthesis) {
           try {
             window.speechSynthesis.cancel();
             const u = new SpeechSynthesisUtterance(' ');
-            u.volume = 0.01;
+            u.volume = 1; // Volumen máximo
             window.speechSynthesis.speak(u);
-            console.log('✓ Sonido activado');
+            console.log('✓ Sonido activado - Volumen máximo');
           } catch (e) {
             console.warn('TTS error:', e);
           }

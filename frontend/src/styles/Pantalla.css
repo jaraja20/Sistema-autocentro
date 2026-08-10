@@ -11,6 +11,8 @@ body.tv-active #root {
   height: 100vh;
   width: 100vw;
   overflow: hidden !important;
+  zoom: 1 !important;
+  transform: scale(1) !important;
 }
 
 .tv-page {
@@ -19,14 +21,23 @@ body.tv-active #root {
   left: 0;
   right: 0;
   bottom: 0;
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  height: 100%;
   overflow: hidden;
   background: #ffffff;
   color: var(--ink);
   font-family: var(--font-display), var(--font-body);
   display: grid;
   grid-template-rows: auto 1fr auto;
+  zoom: 1 !important;
+  transform: scale(1) !important;
+}
+
+/* Fullscreen específico */
+.tv-page:fullscreen {
+  width: 100%;
+  height: 100%;
+  zoom: 1 !important;
 }
 
 /* Fondo blanco puro — sin patrones ni glow */
