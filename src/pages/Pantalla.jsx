@@ -6,8 +6,8 @@ import '../styles/Pantalla.css';
 export default function Pantalla() {
   const [servicios, setServicios] = useState([]);
   const [hora, setHora] = useState(new Date());
-  // Si viene del localStorage, ya está listo desde el inicio
-  const [audioListo, setAudioListo] = useState(() => localStorage.getItem('pantalla_auto_activar') === 'true');
+  // Si viene con ?auto=true en URL, ya está listo desde el inicio
+  const [audioListo, setAudioListo] = useState(() => new URLSearchParams(window.location.search).get('auto') === 'true');
   const [fullscreen, setFullscreen] = useState(false);
   const [displayIdx, setDisplayIdx] = useState(0);
   const anunciadosRef = useRef(new Map());
@@ -26,13 +26,12 @@ export default function Pantalla() {
     };
   }, []);
 
-  // Activar pantalla automáticamente al cargar si viene del botón
+  // Activar pantalla automáticamente al cargar si viene con ?auto=true
   useEffect(() => {
     if (!activadoRef.current) {
       activadoRef.current = true;
-      const autoActivar = localStorage.getItem('pantalla_auto_activar');
-      if (autoActivar === 'true') {
-        localStorage.removeItem('pantalla_auto_activar');
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('auto') === 'true') {
         // Agregar delay para que la ventana se estabilice antes de fullscreen
         setTimeout(() => {
           handleActivarPantalla();

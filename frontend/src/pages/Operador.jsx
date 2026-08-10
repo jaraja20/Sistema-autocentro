@@ -169,20 +169,12 @@ export default function Operador() {
             <a href="/admin" className="op-link" data-testid="link-admin">
               <span className="op-link__dot" /> Admin
             </a>
-            <button
-              onClick={() => {
-                localStorage.setItem('pantalla_auto_activar', 'true');
-                window.open('/pantalla', '_blank');
-              }}
-              className="op-link op-link--primary"
-              data-testid="link-pantalla"
-              style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '0' }}
-            >
+            <a href="/pantalla?auto=true" target="_blank" rel="noreferrer" className="op-link op-link--primary" data-testid="link-pantalla">
               Pantalla TV
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                 <path d="M7 17L17 7M17 7H7M17 7V17" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
-            </button>
+            </a>
           </div>
         </div>
         <div className="op-header__checker" />
