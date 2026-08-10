@@ -12,10 +12,6 @@ export default function Pantalla() {
   const [displayIdx, setDisplayIdx] = useState(0);
   const [audioListo, setAudioListo] = useState(true);
   const [fullscreen, setFullscreen] = useState(false);
-  const [zoom, setZoom] = useState(() => {
-    const saved = localStorage.getItem('tv-zoom');
-    return saved ? parseFloat(saved) : 1;
-  });
   const anunciadosRef = useRef(new Map());
   const activadoRef = useRef(false);
 
@@ -172,17 +168,6 @@ export default function Pantalla() {
   const horaTxt = hora.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
   const fechaTxt = hora.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
 
-  const handleZoomChange = (e) => {
-    const newZoom = parseFloat(e.target.value);
-    setZoom(newZoom);
-    localStorage.setItem('tv-zoom', newZoom.toString());
-  };
-
-  // Aplicar zoom real
-  useEffect(() => {
-    const root = document.querySelector('html');
-    if (root) root.style.zoom = zoom;
-  }, [zoom]);
 
   return (
     <div className="tv-page" data-testid="pantalla-tv">
@@ -208,17 +193,6 @@ export default function Pantalla() {
             </svg>
           </button>
         )}
-        {/* Slider Zoom */}
-        <input
-          type="range"
-          min="0.6"
-          max="2"
-          step="0.05"
-          value={zoom}
-          onChange={handleZoomChange}
-          className="tv-zoom-slider"
-          title="Zoom"
-        />
       </div>
 
       {/* Fondos */}
