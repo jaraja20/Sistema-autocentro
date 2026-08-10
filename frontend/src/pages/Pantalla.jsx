@@ -99,12 +99,16 @@ export default function Pantalla() {
     const newZoom = Math.min(zoom + 0.1, 2);
     setZoom(newZoom);
     localStorage.setItem('tv-zoom', newZoom.toString());
+    document.body.style.zoom = newZoom;
+    document.documentElement.style.zoom = newZoom;
   };
 
   const disminuirZoom = () => {
     const newZoom = Math.max(zoom - 0.1, 0.6);
     setZoom(newZoom);
     localStorage.setItem('tv-zoom', newZoom.toString());
+    document.body.style.zoom = newZoom;
+    document.documentElement.style.zoom = newZoom;
   };
 
   // Firestore listener
@@ -183,8 +187,14 @@ export default function Pantalla() {
   const horaTxt = hora.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
   const fechaTxt = hora.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
 
+  // Aplicar zoom al montar
+  useEffect(() => {
+    document.body.style.zoom = zoom;
+    document.documentElement.style.zoom = zoom;
+  }, [zoom]);
+
   return (
-    <div className="tv-page" data-testid="pantalla-tv" style={{ transform: `scale(${zoom})`, transformOrigin: 'top center' }}>
+    <div className="tv-page" data-testid="pantalla-tv">
       {/* Botones Zoom - Sutiles */}
       <div className="tv-zoom-controls">
         <button className="tv-zoom-btn" onClick={disminuirZoom} title="Disminuir">−</button>
