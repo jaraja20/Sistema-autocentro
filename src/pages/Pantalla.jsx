@@ -6,8 +6,7 @@ import '../styles/Pantalla.css';
 export default function Pantalla() {
   const [servicios, setServicios] = useState([]);
   const [hora, setHora] = useState(new Date());
-  // Si viene con ?auto=true en URL, ya está listo desde el inicio
-  const [audioListo, setAudioListo] = useState(() => new URLSearchParams(window.location.search).get('auto') === 'true');
+  const [audioListo, setAudioListo] = useState(true); // Siempre listo, sin overlay
   const [fullscreen, setFullscreen] = useState(false);
   const [displayIdx, setDisplayIdx] = useState(0);
   const anunciadosRef = useRef(new Map());
@@ -26,17 +25,14 @@ export default function Pantalla() {
     };
   }, []);
 
-  // Activar pantalla automáticamente al cargar si viene con ?auto=true
+  // Activar pantalla automáticamente al cargar SIEMPRE
   useEffect(() => {
     if (!activadoRef.current) {
       activadoRef.current = true;
-      const params = new URLSearchParams(window.location.search);
-      if (params.get('auto') === 'true') {
-        // Agregar delay para que la ventana se estabilice antes de fullscreen
-        setTimeout(() => {
-          handleActivarPantalla();
-        }, 500);
-      }
+      // Pequeño delay para que la ventana se estabilice
+      setTimeout(() => {
+        handleActivarPantalla();
+      }, 800);
     }
   }, [handleActivarPantalla]);
 
