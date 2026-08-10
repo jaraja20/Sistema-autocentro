@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, useCallback } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { db } from '../firebase/config';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import '../styles/Pantalla.css';
@@ -6,92 +6,75 @@ import '../styles/Pantalla.css';
 export default function Pantalla() {
   const [servicios, setServicios] = useState([]);
   const [hora, setHora] = useState(new Date());
-  const [audioListo, setAudioListo] = useState(true); // Siempre listo, sin overlay
   const [fullscreen, setFullscreen] = useState(false);
   const [displayIdx, setDisplayIdx] = useState(0);
   const anunciadosRef = useRef(new Map());
   const activadoRef = useRef(false);
 
-  // Reloj + tv-active class + fullscreen listener
+  // Reloj + listener fullscreen
   useEffect(() => {
     document.body.classList.add('tv-active');
-    const t = setInterval(() => setHora(new Date()), 1000);
-    const onFs = () => setFullscreen(!!document.fullscreenElement);
-    document.addEventListener('fullscreenchange', onFs);
+    const reloj = setInterval(() => setHora(new Date()), 1000);
+    const onFullscreenChange = () => setFullscreen(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', onFullscreenChange);
+
     return () => {
-      clearInterval(t);
-      document.removeEventListener('fullscreenchange', onFs);
+      clearInterval(reloj);
+      document.removeEventListener('fullscreenchange', onFullscreenChange);
       document.body.classList.remove('tv-active');
     };
   }, []);
 
-  // Activar pantalla automáticamente al cargar SIEMPRE
+  // Precargar voces TTS
+  useEffect(() => {
+    if (window.speechSynthesis) {
+      window.speechSynthesis.getVoices();
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
+  }, []);
+
+  // Activar fullscreen y sonido AL MONTAR
   useEffect(() => {
     if (!activadoRef.current) {
       activadoRef.current = true;
-      // Pequeño delay para que la ventana se estabilice
-      setTimeout(() => {
-        handleActivarPantalla();
-      }, 800);
-    }
-  }, [handleActivarPantalla]);
 
-  // Precargar voces del TTS
-  useEffect(() => {
-    if (typeof window === 'undefined' || !window.speechSynthesis) return;
-    const cargar = () => window.speechSynthesis.getVoices();
-    cargar();
-    window.speechSynthesis.onvoiceschanged = cargar;
-    return () => { if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = null; };
-  }, []);
-
-  const handleActivarPantalla = useCallback(async () => {
-    // 1) Mostrar servicios INMEDIATAMENTE
-    setAudioListo(true);
-
-    // 2) Desbloquear TTS
-    try {
+      // Desbloquear TTS
       if (window.speechSynthesis) {
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(' ');
-        u.volume = 0.01;
-        window.speechSynthesis.speak(u);
+        try {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(' ');
+          u.volume = 0.01;
+          window.speechSynthesis.speak(u);
+        } catch (e) {
+          console.warn('TTS error:', e);
+        }
       }
-    } catch (e) { console.warn('TTS unlock error:', e); }
 
-    // 3) Fullscreen con reintentos
-    const intentarFullscreen = async () => {
-      try {
+      // Activar fullscreen con reintentos
+      const activarFS = () => {
         const el = document.documentElement;
-        if (el.requestFullscreen) await el.requestFullscreen();
-        else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
-      } catch (e) {
-        console.warn('Fullscreen error, reintentando...:', e);
-        // Reintentar después de 300ms
-        setTimeout(intentarFullscreen, 300);
-      }
-    };
+        const promise = el.requestFullscreen ? el.requestFullscreen() : el.webkitRequestFullscreen?.();
 
-    // Pequeño delay antes de intentar fullscreen
-    setTimeout(intentarFullscreen, 100);
+        if (promise) {
+          promise.catch(() => {
+            console.warn('Fullscreen bloqueado, reintentando...');
+            setTimeout(activarFS, 300);
+          });
+        }
+      };
+
+      setTimeout(activarFS, 500);
+    }
   }, []);
 
-  const activarPantalla = handleActivarPantalla;
-
-  const salirFullscreen = async () => {
-    try {
-      if (document.exitFullscreen) await document.exitFullscreen();
-      else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
-    } catch (e) { console.warn(e); }
-  };
-
-  // Firestore listener
+  // Firestore: escuchar servicios culminados
   useEffect(() => {
     const q = query(collection(db, 'servicios'), where('estado', '==', 'culminado'));
     const unsub = onSnapshot(q, (snap) => {
       const lista = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       setServicios(lista);
     });
+
     return () => {
       unsub();
       anunciadosRef.current.forEach(id => clearTimeout(id));
@@ -99,9 +82,8 @@ export default function Pantalla() {
     };
   }, []);
 
-  // Anuncios por voz
+  // Voice announcements
   useEffect(() => {
-    if (!audioListo) return;
     const actualIds = new Set(servicios.map(s => s.id));
 
     anunciadosRef.current.forEach((timeoutId, servicioId) => {
@@ -114,100 +96,62 @@ export default function Pantalla() {
     servicios.forEach((servicio) => {
       if (!anunciadosRef.current.has(servicio.id)) {
         anunciarVoz(servicio);
-        const timeoutId = setInterval(() => {
-          anunciarVoz(servicio);
-        }, 3 * 60 * 1000);
+        const timeoutId = setInterval(() => anunciarVoz(servicio), 3 * 60 * 1000);
         anunciadosRef.current.set(servicio.id, timeoutId);
       }
     });
-  }, [servicios, audioListo]);
+  }, [servicios]);
 
   // Rotación de tickets
   useEffect(() => {
-    if (servicios.length <= 1) { setDisplayIdx(0); return; }
-    const t = setInterval(() => {
-      setDisplayIdx(i => (i + 1) % servicios.length);
-    }, 6000);
-    return () => clearInterval(t);
+    if (servicios.length <= 1) {
+      setDisplayIdx(0);
+      return;
+    }
+    const timer = setInterval(() => setDisplayIdx(i => (i + 1) % servicios.length), 6000);
+    return () => clearInterval(timer);
   }, [servicios.length]);
 
   const anunciarVoz = (servicio) => {
-    if (!audioListo) return;
     const texto = `Ticket número ${servicio.numero}. ${servicio.cliente}. Su vehículo está listo.`;
     try {
       const u = new SpeechSynthesisUtterance(texto);
       u.lang = 'es-ES';
       u.rate = 0.9;
-      u.pitch = 1;
       u.volume = 1;
       window.speechSynthesis.cancel();
       window.speechSynthesis.speak(u);
-    } catch (error) {
-      console.error('Error en síntesis de voz:', error);
+    } catch (e) {
+      console.error('Error TTS:', e);
+    }
+  };
+
+  const salirFullscreen = async () => {
+    try {
+      if (document.exitFullscreen) await document.exitFullscreen();
+      else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
+    } catch (e) {
+      console.warn('Exit fullscreen error:', e);
     }
   };
 
   const activo = servicios[displayIdx];
-  const horaTxt = hora.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-  const fechaTxt = hora.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+  const hora_str = hora.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+  const fecha_str = hora.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
 
   return (
     <div className="tv-page">
-      {/* Overlay inicial */}
-      {!audioListo && (
-        <div className="tv-activate-overlay">
-          <div className="tv-activate-card">
-            <div className="tv-activate-icon">
-              <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-                <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-                <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-              </svg>
-            </div>
-            <h2>Activar pantalla</h2>
-            <p>Tocá para iniciar el modo <strong>pantalla completa</strong> con anuncios por voz.</p>
-            <button
-              className="tv-activate-btn"
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                activarPantalla();
-              }}
-              onTouchEnd={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                activarPantalla();
-              }}
-            >
-              Iniciar
-            </button>
-          </div>
-        </div>
+      {/* Botón salir fullscreen */}
+      {fullscreen && (
+        <button className="tv-ctrl-btn" onClick={salirFullscreen} title="Salir de pantalla completa">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
+            <path d="M8 3v3a2 2 0 0 1-2 2H3" />
+            <path d="M21 8h-3a2 2 0 0 1-2-2V3" />
+            <path d="M3 16h3a2 2 0 0 1 2 2v3" />
+            <path d="M16 21v-3a2 2 0 0 1 2-2h3" />
+          </svg>
+        </button>
       )}
-
-      {/* Botones de control */}
-      <div className="tv-controls">
-        {!fullscreen && audioListo && (
-          <button className="tv-ctrl-btn" onClick={activarPantalla} title="Pantalla completa">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
-              <path d="M3 8V5a2 2 0 0 1 2-2h3" />
-              <path d="M21 8V5a2 2 0 0 0-2-2h-3" />
-              <path d="M3 16v3a2 2 0 0 0 2 2h3" />
-              <path d="M21 16v3a2 2 0 0 1-2 2h-3" />
-            </svg>
-          </button>
-        )}
-        {fullscreen && (
-          <button className="tv-ctrl-btn" onClick={salirFullscreen} title="Salir de pantalla completa">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
-              <path d="M8 3v3a2 2 0 0 1-2 2H3" />
-              <path d="M21 8h-3a2 2 0 0 1-2-2V3" />
-              <path d="M3 16h3a2 2 0 0 1 2 2v3" />
-              <path d="M16 21v-3a2 2 0 0 1 2-2h3" />
-            </svg>
-          </button>
-        )}
-      </div>
 
       {/* Fondos */}
       <div className="tv-bg-checker" />
@@ -223,8 +167,8 @@ export default function Pantalla() {
           </div>
         </div>
         <div className="tv-header__clock">
-          <span className="tv-header__hour">{horaTxt}</span>
-          <span className="tv-header__date">{fechaTxt}</span>
+          <span className="tv-header__hour">{hora_str}</span>
+          <span className="tv-header__date">{fecha_str}</span>
         </div>
       </header>
 
