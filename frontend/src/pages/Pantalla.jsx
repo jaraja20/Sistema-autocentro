@@ -22,17 +22,18 @@ export default function Pantalla() {
     const onFs = () => setFullscreen(!!document.fullscreenElement);
     document.addEventListener('fullscreenchange', onFs);
 
-    // Auto-activate fullscreen + TTS on mount
+    // Auto-activate fullscreen + TTS on mount after 3 seconds
     if (!activadoRef.current) {
       activadoRef.current = true;
       setTimeout(() => {
-        // TTS
+        // TTS unlock
         if (window.speechSynthesis) {
           try {
             window.speechSynthesis.cancel();
             const u = new SpeechSynthesisUtterance(' ');
             u.volume = 0.01;
             window.speechSynthesis.speak(u);
+            console.log('✓ Sonido activado');
           } catch (e) {
             console.warn('TTS error:', e);
           }
@@ -41,9 +42,11 @@ export default function Pantalla() {
         const el = document.documentElement;
         const promise = el.requestFullscreen ? el.requestFullscreen() : el.webkitRequestFullscreen?.();
         if (promise) {
-          promise.catch(() => console.warn('Fullscreen bloqueado'));
+          promise
+            .then(() => console.log('✓ Pantalla completa activada'))
+            .catch((e) => console.warn('Fullscreen error:', e));
         }
-      }, 600);
+      }, 3000); // 3 segundos
     }
 
     return () => {
