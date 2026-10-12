@@ -6,7 +6,7 @@ import LicensePlate from '../components/LicensePlate';
 import '../styles/Pantalla.css';
 
 const REPETIR_CADA_MS = 3 * 60 * 1000;
-const MAX_SIGUIENTES = 6;
+const MAX_SIGUIENTES = 5;
 
 const msDe = (t) => (t?.toMillis ? t.toMillis() : t instanceof Date ? t.getTime() : 0);
 
@@ -299,7 +299,7 @@ export default function Pantalla() {
         </div>
       </header>
 
-      <main className={`tv-main${siguientes.length ? ' tv-main--split' : ''}`}>
+      <main className={`tv-main${siguientes.length ? ' tv-main--queue' : ''}`}>
         {total === 0 ? (
           <IdleView proveedor={proveedor} />
         ) : (
@@ -381,23 +381,15 @@ function QueueView({ siguientes }) {
   const visibles = siguientes.slice(0, MAX_SIGUIENTES);
   const resto = siguientes.length - visibles.length;
   return (
-    <aside className="tv-queue" data-testid="pantalla-siguientes">
-      <div className="tv-queue__title">
-        <span>TAMBIÉN LISTOS</span>
-        <span className="tv-queue__count">{siguientes.length}</span>
-      </div>
-      <ul className="tv-queue__list">
-        {visibles.map(s => (
-          <li key={s.id} className="tv-queue__item">
-            <span className="tv-queue__num">#{s.numero}</span>
-            <div className="tv-queue__info">
-              <span className="tv-queue__name">{s.cliente}</span>
-              <span className="tv-queue__plate">{s.chapa}</span>
-            </div>
-          </li>
-        ))}
-      </ul>
-      {resto > 0 && <div className="tv-queue__more">+{resto} más</div>}
-    </aside>
+    <div className="tv-next" data-testid="pantalla-siguientes">
+      <span className="tv-next__lbl">TAMBIÉN LISTOS</span>
+      {visibles.map(s => (
+        <span key={s.id} className="tv-next__chip">
+          <b className="tv-next__num">#{s.numero}</b>
+          <span className="tv-next__name">{s.cliente}</span>
+        </span>
+      ))}
+      {resto > 0 && <span className="tv-next__more">+{resto}</span>}
+    </div>
   );
 }
