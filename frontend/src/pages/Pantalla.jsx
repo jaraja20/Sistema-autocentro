@@ -2,7 +2,7 @@ import { useEffect, useState, useRef, useCallback } from 'react';
 import { db } from '../firebase/config';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { PROVIDERS } from '../components/ProviderStrip';
-import LicensePlate from '../components/LicensePlate';
+import LicensePlate, { esChapaBrasil } from '../components/LicensePlate';
 import '../styles/Pantalla.css';
 
 const REPETIR_CADA_MS = 3 * 60 * 1000;
@@ -18,6 +18,18 @@ const elegirVoz = () => {
     es.find(v => /es[-_](419|US|MX|AR|PY)/i.test(v.lang)) ||
     es.find(v => /google/i.test(v.name)) ||
     es[0] ||
+    null
+  );
+};
+
+// Voz en portugués (prioriza Brasil) — solo para chapas brasileñas
+const elegirVozPortugues = () => {
+  const voces = window.speechSynthesis?.getVoices?.() || [];
+  const pt = voces.filter(v => v.lang?.toLowerCase().startsWith('pt'));
+  return (
+    pt.find(v => /pt[-_]BR/i.test(v.lang) && /google/i.test(v.name)) ||
+    pt.find(v => /pt[-_]BR/i.test(v.lang)) ||
+    pt[0] ||
     null
   );
 };
@@ -62,15 +74,16 @@ export default function Pantalla() {
     if (servicioId) pendientesRef.current.add(servicioId);
   }, []);
 
-  const hablar = useCallback((texto, servicioId) => {
+  const hablar = useCallback((texto, servicioId, idioma = 'es') => {
     const synth = window.speechSynthesis;
     if (!synth) return;
     try {
       synth.resume(); // Chrome a veces queda en pausa
       const u = new SpeechSynthesisUtterance(texto);
-      const voz = elegirVoz();
+      const portugues = idioma === 'pt';
+      const voz = portugues ? elegirVozPortugues() : elegirVoz();
       if (voz) u.voice = voz;
-      u.lang = voz?.lang || 'es-ES';
+      u.lang = voz?.lang || (portugues ? 'pt-BR' : 'es-ES');
       u.rate = 0.9;
       u.pitch = 1;
       u.volume = 1;
@@ -96,8 +109,11 @@ export default function Pantalla() {
       return;
     }
     campana();
-    const texto = `Ticket número ${s.numero}. ${s.cliente}. Su vehículo está listo, puede pasar a retirarlo.`;
-    setTimeout(() => hablar(texto, servicioId), 1200);
+    const brasil = esChapaBrasil(s.chapa);
+    const texto = brasil
+      ? `Senha número ${s.numero}. ${s.cliente}. Seu veículo está pronto, pode vir retirá-lo.`
+      : `Ticket número ${s.numero}. ${s.cliente}. Su vehículo está listo, puede pasar a retirarlo.`;
+    setTimeout(() => hablar(texto, servicioId, brasil ? 'pt' : 'es'), 1200);
   }, [campana, hablar]);
 
   const desbloquearAudio = useCallback(() => {

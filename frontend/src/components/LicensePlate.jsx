@@ -4,6 +4,8 @@
  * Reglas automáticas según el patrón:
  *   • 3 letras + 3 números  → chapa ROJA (borde y letras rojas)
  *   • 4 letras + 3 números  → chapa AZUL (header azul, letras negras)
+ *   • Brasil Mercosur ABC1D23 (letras y números mezclados) → chapa BRASIL
+ *   • Brasil antigua  ABC1234 (3 letras + 4 números)        → chapa BRASIL
  *   • Otros formatos        → estilo genérico (azul, por defecto)
  *
  * Props:
@@ -12,8 +14,17 @@
  */
 import '../styles/LicensePlate.css';
 
+const limpiar = (txt) => (txt || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+
+// Brasil: Mercosur ABC1D23 (mezcla letras y números) o antigua ABC1234
+export function esChapaBrasil(txt) {
+  const clean = limpiar(txt);
+  return /^[A-Z]{3}\d[A-Z]\d{2}$/.test(clean) || /^[A-Z]{3}\d{4}$/.test(clean);
+}
+
 function detectTipo(txt) {
-  const clean = (txt || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const clean = limpiar(txt);
+  if (esChapaBrasil(clean)) return 'br';
   // 3 letras + 3 números (ABC123)
   if (/^[A-Z]{3}\d{3}$/.test(clean)) return 'red';
   // 4 letras + 3 números (ABCD123)
@@ -22,7 +33,8 @@ function detectTipo(txt) {
 }
 
 function formatValor(txt) {
-  const clean = (txt || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const clean = limpiar(txt);
+  if (esChapaBrasil(clean)) return clean;
   // Insertar un espacio entre letras y números
   const m = clean.match(/^([A-Z]+)(\d+)$/);
   if (m) return `${m[1]} ${m[2]}`;
@@ -40,12 +52,19 @@ export default function LicensePlate({ value, size = 'md' }) {
       aria-label={`Chapa ${texto}`}
     >
       <div className="lp__header">
-        <span className="lp__flag" aria-hidden="true">
-          <span className="lp__flag-red" />
-          <span className="lp__flag-white" />
-          <span className="lp__flag-blue" />
-        </span>
-        <span className="lp__country">PARAGUAY</span>
+        {tipo === 'br' ? (
+          <span className="lp__flag lp__flag--br" aria-hidden="true">
+            <span className="lp__br-diamond" />
+            <span className="lp__br-circle" />
+          </span>
+        ) : (
+          <span className="lp__flag" aria-hidden="true">
+            <span className="lp__flag-red" />
+            <span className="lp__flag-white" />
+            <span className="lp__flag-blue" />
+          </span>
+        )}
+        <span className="lp__country">{tipo === 'br' ? 'BRASIL' : 'PARAGUAY'}</span>
         <span className="lp__seal" aria-hidden="true">
           <span className="lp__seal-inner" />
         </span>
