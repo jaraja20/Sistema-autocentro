@@ -1,82 +1,180 @@
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, useCallback } from 'react';
 import { db } from '../firebase/config';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
 import { PROVIDERS } from '../components/ProviderStrip';
 import LicensePlate from '../components/LicensePlate';
 import '../styles/Pantalla.css';
 
+const REPETIR_CADA_MS = 3 * 60 * 1000;
+const MAX_SIGUIENTES = 6;
+
+const msDe = (t) => (t?.toMillis ? t.toMillis() : t instanceof Date ? t.getTime() : 0);
+
+// Elige una voz en español (prioriza Latinoamérica)
+const elegirVoz = () => {
+  const voces = window.speechSynthesis?.getVoices?.() || [];
+  const es = voces.filter(v => v.lang?.toLowerCase().startsWith('es'));
+  return (
+    es.find(v => /es[-_](419|US|MX|AR|PY)/i.test(v.lang)) ||
+    es.find(v => /google/i.test(v.name)) ||
+    es[0] ||
+    null
+  );
+};
+
 export default function Pantalla() {
   const [servicios, setServicios] = useState([]);
   const [hora, setHora] = useState(new Date());
   const [providerIdx, setProviderIdx] = useState(0);
   const [displayIdx, setDisplayIdx] = useState(0);
-  const [audioListo, setAudioListo] = useState(true);
   const [fullscreen, setFullscreen] = useState(false);
-  const anunciadosRef = useRef(new Map());
-  const activadoRef = useRef(false);
+  const [audioBloqueado, setAudioBloqueado] = useState(true);
 
-  // Reloj + tv-active class + fullscreen listener + auto-activate
-  useEffect(() => {
-    document.body.classList.add('tv-active');
-    const t = setInterval(() => setHora(new Date()), 1000);
-    const onFs = () => setFullscreen(!!document.fullscreenElement);
-    document.addEventListener('fullscreenchange', onFs);
+  const serviciosRef = useRef([]);
+  const intervalosRef = useRef(new Map());   // servicioId -> intervalId
+  const pendientesRef = useRef(new Set());   // anuncios que esperan desbloqueo
+  const desbloqueadoRef = useRef(false);
+  const audioCtxRef = useRef(null);
+  const utterancesRef = useRef([]);          // evita que Chrome descarte el utterance
 
-    // Auto-activate fullscreen + TTS on mount after 3 seconds
-    if (!activadoRef.current) {
-      activadoRef.current = true;
-      setTimeout(() => {
-        // TTS unlock - volumen ALTO
-        if (window.speechSynthesis) {
-          try {
-            window.speechSynthesis.cancel();
-            const u = new SpeechSynthesisUtterance(' ');
-            u.volume = 1; // Volumen máximo
-            window.speechSynthesis.speak(u);
-            console.log('✓ Sonido activado - Volumen máximo');
-          } catch (e) {
-            console.warn('TTS error:', e);
-          }
-        }
-        // Fullscreen
-        const el = document.documentElement;
-        const promise = el.requestFullscreen ? el.requestFullscreen() : el.webkitRequestFullscreen?.();
-        if (promise) {
-          promise
-            .then(() => console.log('✓ Pantalla completa activada'))
-            .catch((e) => console.warn('Fullscreen error:', e));
-        }
-      }, 3000); // 3 segundos
-    }
-
-    return () => {
-      clearInterval(t);
-      document.removeEventListener('fullscreenchange', onFs);
-      document.body.classList.remove('tv-active');
-    };
+  // ---------- AUDIO ----------
+  const campana = useCallback(() => {
+    const ctx = audioCtxRef.current;
+    if (!ctx || ctx.state !== 'running') return;
+    const ahora = ctx.currentTime;
+    [[988, 0], [784, 0.38]].forEach(([freq, delay]) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, ahora + delay);
+      gain.gain.exponentialRampToValueAtTime(0.5, ahora + delay + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ahora + delay + 0.9);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(ahora + delay);
+      osc.stop(ahora + delay + 1);
+    });
   }, []);
 
-  // Precargar voces del TTS (algunos navegadores las cargan asincrónicamente)
+  const marcarBloqueado = useCallback((servicioId) => {
+    desbloqueadoRef.current = false;
+    setAudioBloqueado(true);
+    if (servicioId) pendientesRef.current.add(servicioId);
+  }, []);
+
+  const hablar = useCallback((texto, servicioId) => {
+    const synth = window.speechSynthesis;
+    if (!synth) return;
+    try {
+      synth.resume(); // Chrome a veces queda en pausa
+      const u = new SpeechSynthesisUtterance(texto);
+      const voz = elegirVoz();
+      if (voz) u.voice = voz;
+      u.lang = voz?.lang || 'es-ES';
+      u.rate = 0.9;
+      u.pitch = 1;
+      u.volume = 1;
+      u.onerror = (e) => {
+        console.warn('TTS error:', e.error);
+        if (e.error === 'not-allowed') marcarBloqueado(servicioId);
+      };
+      u.onend = () => {
+        utterancesRef.current = utterancesRef.current.filter(x => x !== u);
+      };
+      utterancesRef.current.push(u);
+      synth.speak(u); // se encola, no cancela anuncios anteriores
+    } catch (err) {
+      console.error('Error en síntesis de voz:', err);
+    }
+  }, [marcarBloqueado]);
+
+  const anunciar = useCallback((servicioId) => {
+    const s = serviciosRef.current.find(x => x.id === servicioId);
+    if (!s) return;
+    if (!desbloqueadoRef.current) {
+      pendientesRef.current.add(servicioId);
+      return;
+    }
+    campana();
+    const texto = `Ticket número ${s.numero}. ${s.cliente}. Su vehículo está listo, puede pasar a retirarlo.`;
+    setTimeout(() => hablar(texto, servicioId), 1200);
+  }, [campana, hablar]);
+
+  const desbloquearAudio = useCallback(() => {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC && !audioCtxRef.current) audioCtxRef.current = new AC();
+      audioCtxRef.current?.resume?.();
+    } catch (e) { console.warn('AudioContext:', e); }
+    try {
+      if (window.speechSynthesis) {
+        const u = new SpeechSynthesisUtterance(' ');
+        u.volume = 0;
+        window.speechSynthesis.speak(u);
+      }
+    } catch (e) { console.warn('TTS unlock:', e); }
+
+    if (desbloqueadoRef.current) return;
+    desbloqueadoRef.current = true;
+    setAudioBloqueado(false);
+    console.log('✓ Sonido activado');
+    const pendientes = [...pendientesRef.current];
+    pendientesRef.current.clear();
+    pendientes.forEach((id, i) => setTimeout(() => anunciar(id), 300 + i * 200));
+  }, [anunciar]);
+
+  // Detectar si el navegador ya permite audio sin interacción
   useEffect(() => {
-    if (typeof window === 'undefined' || !window.speechSynthesis) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) {
+        audioCtxRef.current = new AC();
+        if (audioCtxRef.current.state === 'running') {
+          desbloqueadoRef.current = true;
+          setAudioBloqueado(false);
+        }
+      }
+    } catch (e) { /* sin AudioContext */ }
+
+    // Cualquier clic, toque o tecla del control remoto activa el sonido
+    const onGesto = () => desbloquearAudio();
+    const eventos = ['pointerdown', 'keydown', 'touchstart', 'click'];
+    eventos.forEach(ev => document.addEventListener(ev, onGesto, { capture: true }));
+    return () => eventos.forEach(ev => document.removeEventListener(ev, onGesto, { capture: true }));
+  }, [desbloquearAudio]);
+
+  // Precargar voces
+  useEffect(() => {
+    if (!window.speechSynthesis) return;
     const cargar = () => window.speechSynthesis.getVoices();
     cargar();
     window.speechSynthesis.onvoiceschanged = cargar;
     return () => { if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = null; };
   }, []);
 
+  // ---------- RELOJ / FULLSCREEN ----------
+  useEffect(() => {
+    document.body.classList.add('tv-active');
+    const t = setInterval(() => setHora(new Date()), 1000);
+    const onFs = () => setFullscreen(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', onFs);
+
+    const fsTimer = setTimeout(() => {
+      const el = document.documentElement;
+      const p = el.requestFullscreen ? el.requestFullscreen() : el.webkitRequestFullscreen?.();
+      p?.catch?.((e) => console.warn('Fullscreen:', e));
+    }, 3000);
+
+    return () => {
+      clearInterval(t);
+      clearTimeout(fsTimer);
+      document.removeEventListener('fullscreenchange', onFs);
+      document.body.classList.remove('tv-active');
+    };
+  }, []);
+
   const activarPantalla = async () => {
-    // 1) Desbloquear TTS con un utterance silencioso dentro del gesto del usuario
-    try {
-      if (window.speechSynthesis) {
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(' ');
-        u.volume = 0.01;
-        window.speechSynthesis.speak(u);
-        setAudioListo(true);
-      }
-    } catch (e) { console.warn('TTS unlock error:', e); }
-    // 2) Fullscreen (equivalente a F11)
+    desbloquearAudio();
     try {
       const el = document.documentElement;
       if (el.requestFullscreen) await el.requestFullscreen();
@@ -91,89 +189,79 @@ export default function Pantalla() {
     } catch (e) { console.warn(e); }
   };
 
-
-  // Firestore listener
+  // ---------- FIRESTORE ----------
   useEffect(() => {
     const q = query(collection(db, 'servicios'), where('estado', '==', 'culminado'));
     const unsub = onSnapshot(q, (snap) => {
-      const lista = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      const lista = snap.docs
+        .map(d => ({ id: d.id, ...d.data() }))
+        .sort((a, b) => msDe(a.timestamp_culminado) - msDe(b.timestamp_culminado));
+      serviciosRef.current = lista;
       setServicios(lista);
-    });
+    }, (err) => console.error('Error Firestore:', err));
+
+    const intervalos = intervalosRef.current;
     return () => {
       unsub();
-      anunciadosRef.current.forEach(id => clearTimeout(id));
-      anunciadosRef.current.clear();
+      intervalos.forEach(id => clearInterval(id));
+      intervalos.clear();
     };
   }, []);
 
-  // Anuncios por voz — depende también de audioListo para que al activar,
-  // se anuncien los servicios que ya estaban listos antes del gesto del usuario.
+  // Anunciar nuevos servicios listos y repetir cada 3 minutos
   useEffect(() => {
-    if (!audioListo) return;
-    const actualIds = new Set(servicios.map(s => s.id));
+    const actuales = new Set(servicios.map(s => s.id));
 
-    anunciadosRef.current.forEach((timeoutId, servicioId) => {
-      if (!actualIds.has(servicioId)) {
-        clearInterval(timeoutId);
-        anunciadosRef.current.delete(servicioId);
+    intervalosRef.current.forEach((intervalId, servicioId) => {
+      if (!actuales.has(servicioId)) {
+        clearInterval(intervalId);
+        intervalosRef.current.delete(servicioId);
+        pendientesRef.current.delete(servicioId);
       }
     });
 
-    servicios.forEach((servicio) => {
-      if (!anunciadosRef.current.has(servicio.id)) {
-        anunciarVoz(servicio);
-        const timeoutId = setInterval(() => {
-          anunciarVoz(servicio);
-        }, 3 * 60 * 1000);
-        anunciadosRef.current.set(servicio.id, timeoutId);
+    servicios.forEach((s, i) => {
+      if (!intervalosRef.current.has(s.id)) {
+        setTimeout(() => anunciar(s.id), i * 200);
+        const id = setInterval(() => anunciar(s.id), REPETIR_CADA_MS);
+        intervalosRef.current.set(s.id, id);
       }
     });
-  }, [servicios, audioListo]);
+  }, [servicios, anunciar]);
 
-  // Rotación de tickets cuando hay más de 1
+  // ---------- ROTACIONES ----------
   useEffect(() => {
     if (servicios.length <= 1) { setDisplayIdx(0); return; }
-    const t = setInterval(() => {
-      setDisplayIdx(i => (i + 1) % servicios.length);
-    }, 6000);
+    const t = setInterval(() => setDisplayIdx(i => (i + 1) % servicios.length), 6000);
     return () => clearInterval(t);
   }, [servicios.length]);
 
-  // Rotación de proveedores en fondo/watermark cuando NO hay tickets
   useEffect(() => {
-    const t = setInterval(() => {
-      setProviderIdx(i => (i + 1) % PROVIDERS.length);
-    }, 3500);
+    const t = setInterval(() => setProviderIdx(i => (i + 1) % PROVIDERS.length), 3500);
     return () => clearInterval(t);
   }, []);
 
-  const anunciarVoz = (servicio) => {
-    if (!audioListo) return; // no anunciar si el usuario aún no desbloqueó el audio
-    const texto = `Ticket número ${servicio.numero}. ${servicio.cliente}. Su vehículo está listo.`;
-    try {
-      const u = new SpeechSynthesisUtterance(texto);
-      u.lang = 'es-ES';
-      u.rate = 0.9;
-      u.pitch = 1;
-      u.volume = 1;
-      window.speechSynthesis.cancel();
-      window.speechSynthesis.speak(u);
-    } catch (error) {
-      console.error('Error en síntesis de voz:', error);
-    }
-  };
-
-  const activo = servicios[displayIdx];
+  const total = servicios.length;
+  const idx = total ? displayIdx % total : 0;
+  const activo = servicios[idx];
+  const siguientes = total > 1 ? [...servicios.slice(idx + 1), ...servicios.slice(0, idx)] : [];
   const proveedor = PROVIDERS[providerIdx];
   const horaTxt = hora.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
   const fechaTxt = hora.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
 
-
   return (
     <div className="tv-page" data-testid="pantalla-tv">
-      {/* Botones de control en la esquina */}
       <div className="tv-controls" data-testid="tv-controls">
-        {!fullscreen && audioListo && (
+        {audioBloqueado && (
+          <button type="button" className="tv-ctrl-btn tv-ctrl-btn--sound" onClick={desbloquearAudio} title="Activar sonido" data-testid="btn-sonido">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M11 5 6 9H2v6h4l5 4V5z" />
+              <line x1="23" y1="9" x2="17" y2="15" />
+              <line x1="17" y1="9" x2="23" y2="15" />
+            </svg>
+          </button>
+        )}
+        {!fullscreen ? (
           <button type="button" className="tv-ctrl-btn" onClick={activarPantalla} title="Pantalla completa (F11)" data-testid="btn-fullscreen">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
               <path d="M3 8V5a2 2 0 0 1 2-2h3" />
@@ -182,8 +270,7 @@ export default function Pantalla() {
               <path d="M21 16v3a2 2 0 0 1-2 2h-3" />
             </svg>
           </button>
-        )}
-        {fullscreen && (
+        ) : (
           <button type="button" className="tv-ctrl-btn" onClick={salirFullscreen} title="Salir de pantalla completa (Esc)" data-testid="btn-exit-fullscreen">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
               <path d="M8 3v3a2 2 0 0 1-2 2H3" />
@@ -195,11 +282,9 @@ export default function Pantalla() {
         )}
       </div>
 
-      {/* Fondos */}
       <div className="tv-bg-checker" aria-hidden="true" />
       <div className="tv-bg-glow" aria-hidden="true" />
 
-      {/* HEADER TV */}
       <header className="tv-header">
         <div className="tv-header__brand">
           <img src="/logos/nasser.png" alt="Nasser" className="tv-header__logo" />
@@ -208,23 +293,23 @@ export default function Pantalla() {
             <div className="tv-header__sub">Autocentro · Servicios en tiempo real</div>
           </div>
         </div>
-
         <div className="tv-header__clock">
           <span className="tv-header__hour">{horaTxt}</span>
           <span className="tv-header__date">{fechaTxt}</span>
         </div>
       </header>
 
-      {/* MAIN */}
-      <main className="tv-main">
-        {servicios.length === 0 ? (
+      <main className={`tv-main${siguientes.length ? ' tv-main--split' : ''}`}>
+        {total === 0 ? (
           <IdleView proveedor={proveedor} />
         ) : (
-          <ReadyView servicio={activo} total={servicios.length} idx={displayIdx} />
+          <>
+            <ReadyView servicio={activo} total={total} idx={idx} />
+            {siguientes.length > 0 && <QueueView siguientes={siguientes} />}
+          </>
         )}
       </main>
 
-      {/* Franja de proveedores inferior — siempre visible */}
       <footer className="tv-footer">
         <div className="tv-footer__label">DISTRIBUIDOR OFICIAL</div>
         <div className="tv-footer__marquee">
@@ -248,10 +333,7 @@ function IdleView({ proveedor }) {
       <div className="tv-idle__content">
         <div className="tv-idle__eyebrow">EN ESPERA</div>
         <h1 className="tv-idle__title">Autocentro Nasser</h1>
-        <p className="tv-idle__sub">
-          Pronto anunciaremos los vehículos listos para retirar.
-        </p>
-
+        <p className="tv-idle__sub">Pronto anunciaremos los vehículos listos para retirar.</p>
         <div className="tv-idle__provider" key={proveedor.name}>
           <div className="tv-idle__provider-lbl">Trabajamos con las mejores marcas</div>
           <div className="tv-idle__provider-card">
@@ -271,22 +353,18 @@ function ReadyView({ servicio, total, idx }) {
         <span className="tv-ready__dot" />
         SERVICIO LISTO
       </div>
-
       <div className="tv-ready__num-wrap">
         <span className="tv-ready__hash">TICKET</span>
         <h1 className="tv-ready__num" data-testid="ticket-numero-display">#{servicio.numero}</h1>
       </div>
-
       <div className="tv-ready__client">
         <div className="tv-ready__client-lbl">CLIENTE</div>
         <h2 data-testid="ticket-cliente-display">{servicio.cliente}</h2>
       </div>
-
       <div className="tv-ready__plate-wrap">
         <div className="tv-ready__plate-lbl">Chapa del vehículo</div>
         <LicensePlate value={servicio.chapa} size="lg" />
       </div>
-
       {total > 1 && (
         <div className="tv-ready__pagination">
           {Array.from({ length: total }).map((_, i) => (
@@ -296,5 +374,30 @@ function ReadyView({ servicio, total, idx }) {
         </div>
       )}
     </div>
+  );
+}
+
+function QueueView({ siguientes }) {
+  const visibles = siguientes.slice(0, MAX_SIGUIENTES);
+  const resto = siguientes.length - visibles.length;
+  return (
+    <aside className="tv-queue" data-testid="pantalla-siguientes">
+      <div className="tv-queue__title">
+        <span>TAMBIÉN LISTOS</span>
+        <span className="tv-queue__count">{siguientes.length}</span>
+      </div>
+      <ul className="tv-queue__list">
+        {visibles.map(s => (
+          <li key={s.id} className="tv-queue__item">
+            <span className="tv-queue__num">#{s.numero}</span>
+            <div className="tv-queue__info">
+              <span className="tv-queue__name">{s.cliente}</span>
+              <span className="tv-queue__plate">{s.chapa}</span>
+            </div>
+          </li>
+        ))}
+      </ul>
+      {resto > 0 && <div className="tv-queue__more">+{resto} más</div>}
+    </aside>
   );
 }
