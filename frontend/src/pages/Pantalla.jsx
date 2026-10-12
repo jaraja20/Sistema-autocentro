@@ -5,6 +5,9 @@ import { PROVIDERS } from '../components/ProviderStrip';
 import LicensePlate, { esChapaBrasil } from '../components/LicensePlate';
 import '../styles/Pantalla.css';
 
+// Voces Piper (open source): Latinoamérica y Brasil
+const VOZ_PIPER = { es: 'es_MX-ald-medium', pt: 'pt_BR-faber-medium' };
+
 const REPETIR_CADA_MS = 3 * 60 * 1000;
 const MAX_SIGUIENTES = 5;
 
@@ -70,7 +73,7 @@ export default function Pantalla() {
   }, []);
 
   const colaRef = useRef(Promise.resolve());              // anuncios de a uno
-  const usarServidorRef = useRef({ es: false, pt: false }); // voz del navegador no funciona
+  const usarServidorRef = useRef({ es: false, pt: false }); // true = usar Piper
 
   // 1) Voz del navegador. Si no arranca en 2,5 s, se considera que no funciona.
   const hablarNavegador = useCallback((texto, idioma) => new Promise((resolve, reject) => {
@@ -98,18 +101,38 @@ export default function Pantalla() {
     synth.speak(u);
   }), []);
 
-  // 2) Respaldo: audio generado en el servidor (/api/tts) y reproducido por AudioContext
-  const hablarServidor = useCallback(async (texto, idioma) => {
+  // 2) Respaldo: voz Piper (open source) generada dentro del propio navegador.
+  //    El modelo se descarga una sola vez y queda guardado en la TV.
+  const piperRef = useRef(null);
+  const cachePiperRef = useRef(new Map()); // "idioma|texto" -> Promise<AudioBuffer>
+
+  const cargarPiper = useCallback(() => {
+    if (!piperRef.current) piperRef.current = import('@diffusionstudio/vits-web');
+    return piperRef.current;
+  }, []);
+
+  const sintetizarPiper = useCallback((texto, idioma) => {
+    const cache = cachePiperRef.current;
+    const clave = `${idioma}|${texto}`;
+    if (!cache.has(clave)) {
+      const p = (async () => {
+        const tts = await cargarPiper();
+        const wav = await tts.predict({ text: texto, voiceId: VOZ_PIPER[idioma] || VOZ_PIPER.es });
+        const AC = window.AudioContext || window.webkitAudioContext;
+        const ctx = audioCtxRef.current || new AC();
+        return ctx.decodeAudioData(await wav.arrayBuffer());
+      })().catch((e) => { cache.delete(clave); throw e; });
+      cache.set(clave, p);
+      if (cache.size > 40) cache.delete(cache.keys().next().value);
+    }
+    return cache.get(clave);
+  }, [cargarPiper]);
+
+  const hablarPiper = useCallback(async (texto, idioma) => {
     const ctx = audioCtxRef.current;
     if (!ctx) throw new Error('sin AudioContext');
+    const buffer = await sintetizarPiper(texto, idioma);
     if (ctx.state !== 'running') await ctx.resume();
-    const r = await fetch('/api/tts', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text: texto, lang: idioma }),
-    });
-    if (!r.ok) throw new Error(`TTS servidor ${r.status}: ${await r.text()}`);
-    const buffer = await ctx.decodeAudioData(await r.arrayBuffer());
     await new Promise((resolve) => {
       const src = ctx.createBufferSource();
       src.buffer = buffer;
@@ -117,19 +140,36 @@ export default function Pantalla() {
       src.onended = resolve;
       src.start();
     });
-  }, []);
+  }, [sintetizarPiper]);
+
+  // Si el navegador no tiene voces (caso TV), pasar directo a Piper y precargar el modelo
+  useEffect(() => {
+    const t = setTimeout(async () => {
+      const synth = window.speechSynthesis;
+      const sinVoces = !synth || !window.SpeechSynthesisUtterance || synth.getVoices().length === 0;
+      if (!sinVoces) return;
+      console.log('Navegador sin voces: uso voz Piper interna');
+      usarServidorRef.current = { es: true, pt: true };
+      try {
+        const tts = await cargarPiper();
+        await tts.download(VOZ_PIPER.es);
+        console.log('✓ Voz Piper en español lista');
+      } catch (e) { console.warn('No se pudo precargar Piper:', e); }
+    }, 3000);
+    return () => clearTimeout(t);
+  }, [cargarPiper]);
 
   const hablar = useCallback(async (texto, idioma) => {
     if (!usarServidorRef.current[idioma]) {
       try { await hablarNavegador(texto, idioma); return; }
       catch (e) {
-        console.warn(`Voz del navegador (${idioma}) no disponible: ${e.message}. Uso voz del servidor.`);
+        console.warn(`Voz del navegador (${idioma}) no disponible: ${e.message}. Uso voz Piper interna.`);
         usarServidorRef.current[idioma] = true;
       }
     }
-    try { await hablarServidor(texto, idioma); }
+    try { await hablarPiper(texto, idioma); }
     catch (e) { console.error('No se pudo reproducir la voz:', e); }
-  }, [hablarNavegador, hablarServidor]);
+  }, [hablarNavegador, hablarPiper]);
 
   const anunciar = useCallback((servicioId) => {
     const s = serviciosRef.current.find(x => x.id === servicioId);
@@ -142,16 +182,18 @@ export default function Pantalla() {
     const texto = brasil
       ? `Senha número ${s.numero}. ${s.cliente}. Seu veículo está pronto, pode vir retirá-lo.`
       : `Ticket número ${s.numero}. ${s.cliente}. Su vehículo está listo, puede pasar a retirarlo.`;
+    const idioma = brasil ? 'pt' : 'es';
+    if (usarServidorRef.current[idioma]) sintetizarPiper(texto, idioma).catch(() => {});
     const esperar = (ms) => new Promise(r => setTimeout(r, ms));
     colaRef.current = colaRef.current
       .then(async () => {
         campana();
         await esperar(1200);
-        await hablar(texto, brasil ? 'pt' : 'es');
+        await hablar(texto, idioma);
         await esperar(500);
       })
       .catch(() => {});
-  }, [campana, hablar]);
+  }, [campana, hablar, sintetizarPiper]);
 
   const desbloquearAudio = useCallback(() => {
     try {
