@@ -41,6 +41,7 @@ export default function Pantalla() {
   const [displayIdx, setDisplayIdx] = useState(0);
   const [fullscreen, setFullscreen] = useState(false);
   const [audioBloqueado, setAudioBloqueado] = useState(true);
+  const [escala, setEscala] = useState(1);
 
   const serviciosRef = useRef([]);
   const intervalosRef = useRef(new Map());   // servicioId -> intervalId
@@ -68,38 +69,67 @@ export default function Pantalla() {
     });
   }, []);
 
-  const marcarBloqueado = useCallback((servicioId) => {
-    desbloqueadoRef.current = false;
-    setAudioBloqueado(true);
-    if (servicioId) pendientesRef.current.add(servicioId);
+  const colaRef = useRef(Promise.resolve());              // anuncios de a uno
+  const usarServidorRef = useRef({ es: false, pt: false }); // voz del navegador no funciona
+
+  // 1) Voz del navegador. Si no arranca en 2,5 s, se considera que no funciona.
+  const hablarNavegador = useCallback((texto, idioma) => new Promise((resolve, reject) => {
+    const synth = window.speechSynthesis;
+    if (!synth || !window.SpeechSynthesisUtterance) { reject(new Error('sin speechSynthesis')); return; }
+    const portugues = idioma === 'pt';
+    const voz = portugues ? elegirVozPortugues() : elegirVoz();
+    if (portugues && !voz && synth.getVoices().length > 0) { reject(new Error('sin voz en portugués')); return; }
+    try { synth.cancel(); synth.resume(); } catch { /* */ }
+    const u = new SpeechSynthesisUtterance(texto);
+    if (voz) u.voice = voz;
+    u.lang = voz?.lang || (portugues ? 'pt-BR' : 'es-ES');
+    u.rate = 0.9;
+    u.pitch = 1;
+    u.volume = 1;
+    let arranco = false;
+    const limpiar = () => { utterancesRef.current = utterancesRef.current.filter(x => x !== u); };
+    const timer = setTimeout(() => {
+      if (!arranco) { try { synth.cancel(); } catch { /* */ } limpiar(); reject(new Error('la voz no arrancó')); }
+    }, 2500);
+    u.onstart = () => { arranco = true; clearTimeout(timer); };
+    u.onend = () => { clearTimeout(timer); limpiar(); resolve(); };
+    u.onerror = (e) => { clearTimeout(timer); limpiar(); reject(new Error(e.error || 'error')); };
+    utterancesRef.current.push(u);
+    synth.speak(u);
+  }), []);
+
+  // 2) Respaldo: audio generado en el servidor (/api/tts) y reproducido por AudioContext
+  const hablarServidor = useCallback(async (texto, idioma) => {
+    const ctx = audioCtxRef.current;
+    if (!ctx) throw new Error('sin AudioContext');
+    if (ctx.state !== 'running') await ctx.resume();
+    const r = await fetch('/api/tts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: texto, lang: idioma }),
+    });
+    if (!r.ok) throw new Error(`TTS servidor ${r.status}: ${await r.text()}`);
+    const buffer = await ctx.decodeAudioData(await r.arrayBuffer());
+    await new Promise((resolve) => {
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      src.connect(ctx.destination);
+      src.onended = resolve;
+      src.start();
+    });
   }, []);
 
-  const hablar = useCallback((texto, servicioId, idioma = 'es') => {
-    const synth = window.speechSynthesis;
-    if (!synth) return;
-    try {
-      synth.resume(); // Chrome a veces queda en pausa
-      const u = new SpeechSynthesisUtterance(texto);
-      const portugues = idioma === 'pt';
-      const voz = portugues ? elegirVozPortugues() : elegirVoz();
-      if (voz) u.voice = voz;
-      u.lang = voz?.lang || (portugues ? 'pt-BR' : 'es-ES');
-      u.rate = 0.9;
-      u.pitch = 1;
-      u.volume = 1;
-      u.onerror = (e) => {
-        console.warn('TTS error:', e.error);
-        if (e.error === 'not-allowed') marcarBloqueado(servicioId);
-      };
-      u.onend = () => {
-        utterancesRef.current = utterancesRef.current.filter(x => x !== u);
-      };
-      utterancesRef.current.push(u);
-      synth.speak(u); // se encola, no cancela anuncios anteriores
-    } catch (err) {
-      console.error('Error en síntesis de voz:', err);
+  const hablar = useCallback(async (texto, idioma) => {
+    if (!usarServidorRef.current[idioma]) {
+      try { await hablarNavegador(texto, idioma); return; }
+      catch (e) {
+        console.warn(`Voz del navegador (${idioma}) no disponible: ${e.message}. Uso voz del servidor.`);
+        usarServidorRef.current[idioma] = true;
+      }
     }
-  }, [marcarBloqueado]);
+    try { await hablarServidor(texto, idioma); }
+    catch (e) { console.error('No se pudo reproducir la voz:', e); }
+  }, [hablarNavegador, hablarServidor]);
 
   const anunciar = useCallback((servicioId) => {
     const s = serviciosRef.current.find(x => x.id === servicioId);
@@ -108,12 +138,19 @@ export default function Pantalla() {
       pendientesRef.current.add(servicioId);
       return;
     }
-    campana();
     const brasil = esChapaBrasil(s.chapa);
     const texto = brasil
       ? `Senha número ${s.numero}. ${s.cliente}. Seu veículo está pronto, pode vir retirá-lo.`
       : `Ticket número ${s.numero}. ${s.cliente}. Su vehículo está listo, puede pasar a retirarlo.`;
-    setTimeout(() => hablar(texto, servicioId, brasil ? 'pt' : 'es'), 1200);
+    const esperar = (ms) => new Promise(r => setTimeout(r, ms));
+    colaRef.current = colaRef.current
+      .then(async () => {
+        campana();
+        await esperar(1200);
+        await hablar(texto, brasil ? 'pt' : 'es');
+        await esperar(500);
+      })
+      .catch(() => {});
   }, [campana, hablar]);
 
   const desbloquearAudio = useCallback(() => {
@@ -166,6 +203,26 @@ export default function Pantalla() {
     cargar();
     window.speechSynthesis.onvoiceschanged = cargar;
     return () => { if (window.speechSynthesis) window.speechSynthesis.onvoiceschanged = null; };
+  }, []);
+
+  // ---------- ESCALA: el escenario 1920x1080 siempre entra completo ----------
+  useEffect(() => {
+    const calcular = () => {
+      const w = window.visualViewport?.width || window.innerWidth;
+      const h = window.visualViewport?.height || window.innerHeight;
+      setEscala(Math.min(w / 1920, h / 1080));
+    };
+    calcular();
+    const tardio = setTimeout(calcular, 400);
+    window.addEventListener('resize', calcular);
+    window.visualViewport?.addEventListener('resize', calcular);
+    document.addEventListener('fullscreenchange', calcular);
+    return () => {
+      clearTimeout(tardio);
+      window.removeEventListener('resize', calcular);
+      window.visualViewport?.removeEventListener('resize', calcular);
+      document.removeEventListener('fullscreenchange', calcular);
+    };
   }, []);
 
   // ---------- RELOJ / FULLSCREEN ----------
@@ -301,6 +358,7 @@ export default function Pantalla() {
       <div className="tv-bg-checker" aria-hidden="true" />
       <div className="tv-bg-glow" aria-hidden="true" />
 
+      <div className="tv-stage" style={{ '--tv-scale': escala }}>
       <header className="tv-header">
         <div className="tv-header__brand">
           <img src="/logos/nasser.png" alt="Nasser" className="tv-header__logo" />
@@ -338,6 +396,7 @@ export default function Pantalla() {
           </div>
         </div>
       </footer>
+      </div>
     </div>
   );
 }
