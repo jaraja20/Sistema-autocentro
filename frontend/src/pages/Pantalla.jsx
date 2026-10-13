@@ -15,7 +15,16 @@ const FRASE_FINAL = {
 };
 
 const REPETIR_CADA_MS = 3 * 60 * 1000;
-const MAX_SIGUIENTES = 5;
+// Logos recortados para el pie de la TV (mismo tamaño visual)
+const LOGOS_TV = [
+  { id: 'bridgestone', name: 'Bridgestone', src: '/logos/tv/bridgestone.png' },
+  { id: 'firestone', name: 'Firestone', src: '/logos/tv/firestone.png' },
+  { id: 'toyo', name: 'Toyo Tires', src: '/logos/tv/toyo.png' },
+  { id: 'durable', name: 'Durable', src: '/logos/tv/durable.png' },
+];
+
+const MAX_LISTOS = 4;
+const MAX_EN_PROCESO = 7;
 
 const msDe = (t) => (t?.toMillis ? t.toMillis() : t instanceof Date ? t.getTime() : 0);
 
@@ -45,6 +54,7 @@ const elegirVozPortugues = () => {
 
 export default function Pantalla() {
   const [servicios, setServicios] = useState([]);
+  const [enProceso, setEnProceso] = useState([]);
   const [hora, setHora] = useState(new Date());
   const [providerIdx, setProviderIdx] = useState(0);
   const [displayIdx, setDisplayIdx] = useState(0);
@@ -361,6 +371,18 @@ export default function Pantalla() {
     };
   }, []);
 
+  // Servicios que todavía están en el taller
+  useEffect(() => {
+    const q = query(collection(db, 'servicios'), where('estado', '==', 'en_proceso'));
+    return onSnapshot(q, (snap) => {
+      setEnProceso(
+        snap.docs
+          .map(d => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => msDe(a.timestamp_inicio) - msDe(b.timestamp_inicio))
+      );
+    }, (err) => console.error('Error Firestore (en proceso):', err));
+  }, []);
+
   // Anunciar nuevos servicios listos y repetir cada 3 minutos
   useEffect(() => {
     const actuales = new Set(servicios.map(s => s.id));
@@ -457,23 +479,18 @@ export default function Pantalla() {
         {total === 0 ? (
           <IdleView proveedor={proveedor} />
         ) : (
-          <>
-            <ReadyView servicio={activo} total={total} idx={idx} />
-            {siguientes.length > 0 && <QueueView siguientes={siguientes} />}
-          </>
+          <ReadyView servicio={activo} total={total} idx={idx} />
         )}
+        {siguientes.length > 0 && <QueueView siguientes={siguientes} />}
+        {enProceso.length > 0 && <ProcesoPanel enProceso={enProceso} />}
       </main>
 
       <footer className="tv-footer">
-        <div className="tv-footer__label">DISTRIBUIDOR OFICIAL</div>
-        <div className="tv-footer__marquee">
-          <div className="tv-footer__track">
-            {[...PROVIDERS, ...PROVIDERS].map((p, i) => (
-              <div key={i} className="tv-brand-logo">
-                <img src={p.src} alt={p.name} />
-              </div>
-            ))}
-          </div>
+        <div className="tv-footer__label">DISTRIBUIDOR<br />OFICIAL</div>
+        <div className="tv-footer__brands">
+          {LOGOS_TV.map((l) => (
+            <img key={l.name} src={l.src} alt={l.name} className={`tv-brand-img tv-brand-img--${l.id}`} />
+          ))}
         </div>
       </footer>
       </div>
@@ -533,12 +550,12 @@ function ReadyView({ servicio, total, idx }) {
 }
 
 function QueueView({ siguientes }) {
-  const visibles = siguientes.slice(0, MAX_SIGUIENTES);
-  const resto = siguientes.length - visibles.length;
+  const listos = siguientes.slice(0, MAX_LISTOS);
+  const resto = siguientes.length - listos.length;
   return (
     <div className="tv-next" data-testid="pantalla-siguientes">
-      <span className="tv-next__lbl">TAMBIÉN LISTOS</span>
-      {visibles.map(s => (
+      <span className="tv-next__lbl tv-next__lbl--ok">TAMBIÉN LISTOS</span>
+      {listos.map(s => (
         <span key={s.id} className="tv-next__chip">
           <b className="tv-next__num">#{s.numero}</b>
           <span className="tv-next__name">{s.cliente}</span>
@@ -546,5 +563,30 @@ function QueueView({ siguientes }) {
       ))}
       {resto > 0 && <span className="tv-next__more">+{resto}</span>}
     </div>
+  );
+}
+
+// Panel lateral derecho: servicios que siguen en el taller (no desplaza el centro)
+function ProcesoPanel({ enProceso }) {
+  const visibles = enProceso.slice(0, MAX_EN_PROCESO);
+  const resto = enProceso.length - visibles.length;
+  return (
+    <aside className="tv-proceso" data-testid="pantalla-en-proceso">
+      <div className="tv-proceso__title">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+        </svg>
+        EN PROCESO
+      </div>
+      <ul className="tv-proceso__list">
+        {visibles.map(s => (
+          <li key={s.id} className="tv-proceso__item">
+            <span className="tv-proceso__num">#{s.numero}</span>
+            <span className="tv-proceso__name">{s.cliente}</span>
+          </li>
+        ))}
+      </ul>
+      {resto > 0 && <div className="tv-proceso__more">+{resto} más</div>}
+    </aside>
   );
 }

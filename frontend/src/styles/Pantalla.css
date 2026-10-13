@@ -662,3 +662,147 @@ body.tv-active #root {
   animation-duration: 45s;
   will-change: transform;
 }
+
+/* ============================================
+   BARRA INFERIOR: TAMBIÉN LISTOS + EN PROCESO
+   ============================================ */
+.tv-next { gap: 14px; padding: 8px 12px 8px 18px; }
+.tv-next__group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.tv-next__lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.tv-next__lbl--ok { color: var(--emerald, #0a8f5a); }
+.tv-next__sep {
+  width: 1px;
+  align-self: stretch;
+  margin: 4px 2px;
+  background: rgba(0, 0, 0, 0.12);
+}
+.tv-next__chip--wait {
+  background: #ffffff;
+  border-style: dashed;
+}
+.tv-next__num--wait {
+  background: #e9e9ee;
+  color: var(--ink);
+}
+.tv-next__chip--wait .tv-next__name {
+  color: var(--slate, #555);
+  font-weight: 500;
+  max-width: 11ch;
+}
+
+/* ============================================
+   MARCAS ESTÁTICAS EN EL PIE (solo logos, fondo blanco)
+   ============================================ */
+.tv-footer {
+  gap: 32px;
+  padding: 20px 56px;
+  background: #ffffff;
+}
+.tv-footer__label { line-height: 1.5; }
+.tv-footer__brands {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 40px;
+  height: 76px;
+}
+.tv-brand-img {
+  display: block;
+  height: 46px;
+  max-width: 300px;
+  object-fit: contain;
+}
+.tv-brand-img--firestone { height: 76px; }
+.tv-brand-img--toyo { height: 38px; }
+.tv-brand-img--durable { height: 58px; }
+
+/* ============================================
+   PANEL LATERAL DERECHO: EN PROCESO
+   Posición absoluta: no mueve el ticket del centro.
+   ============================================ */
+.tv-proceso {
+  position: absolute;
+  top: 50%;
+  right: 40px;
+  transform: translateY(-50%);
+  width: 400px;
+  max-height: calc(100% - 60px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 24px 22px;
+  background: #f7f7f9;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: 22px;
+  overflow: hidden;
+}
+.tv-proceso__title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 4px;
+  color: var(--steel, #666);
+  padding-bottom: 12px;
+  border-bottom: 2px solid rgba(0, 0, 0, 0.08);
+}
+.tv-proceso__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.tv-proceso__item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 16px;
+  background: #ffffff;
+  border-radius: 14px;
+  border: 1px solid rgba(0, 0, 0, 0.05);
+}
+.tv-proceso__num {
+  min-width: 96px;
+  font-family: var(--font-display);
+  font-size: 40px;
+  font-weight: 800;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.tv-proceso__name {
+  font-size: 30px;
+  font-weight: 600;
+  color: var(--slate, #444);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tv-proceso__more {
+  text-align: center;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--steel, #666);
+}
+
+/* El contenido central nunca invade el panel lateral */
+.tv-ready { max-width: 1040px; }
+.tv-ready__client h2 {
+  max-width: 1040px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tv-next { max-width: 1040px; }
