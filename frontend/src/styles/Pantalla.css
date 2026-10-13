@@ -640,3 +640,25 @@ body.tv-active #root {
 }
 
 /* Sin media queries: el escenario 1920x1080 se escala completo. */
+
+/* ============================================
+   MODO LIVIANO PARA TV
+   Sin animaciones infinitas que repintan la pantalla todo el tiempo
+   (sombras animadas, máscaras, desenfoques), así Chrome no limita la página.
+   ============================================ */
+.tv-ready__num {
+  animation: none;
+  text-shadow: 0 8px 26px rgba(200, 16, 46, 0.28);
+}
+.tv-idle__pulse { display: none; }
+.tv-ready__dot { animation: none; }
+.tv-ctrl-btn { backdrop-filter: none; }
+.tv-ctrl-btn--sound { animation: none; }
+.tv-footer__marquee {
+  mask-image: none;
+  -webkit-mask-image: none;
+}
+.tv-footer__track {
+  animation-duration: 45s;
+  will-change: transform;
+}

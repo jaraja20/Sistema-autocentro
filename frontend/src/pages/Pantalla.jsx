@@ -8,6 +8,12 @@ import '../styles/Pantalla.css';
 // Voces Piper (open source): Latinoamérica y Brasil
 const VOZ_PIPER = { es: 'es_MX-ald-medium', pt: 'pt_BR-faber-medium' };
 
+// Frases fijas: se generan una sola vez y se reutilizan (menos trabajo para la TV)
+const FRASE_FINAL = {
+  es: 'Su vehículo está listo, puede pasar a retirarlo.',
+  pt: 'Seu veículo está pronto, pode vir retirá-lo.',
+};
+
 const REPETIR_CADA_MS = 3 * 60 * 1000;
 const MAX_SIGUIENTES = 5;
 
@@ -123,22 +129,31 @@ export default function Pantalla() {
         return ctx.decodeAudioData(await wav.arrayBuffer());
       })().catch((e) => { cache.delete(clave); throw e; });
       cache.set(clave, p);
-      if (cache.size > 40) cache.delete(cache.keys().next().value);
+      if (cache.size > 60) {
+        const vieja = [...cache.keys()].find(k => !Object.values(FRASE_FINAL).some(f => k.endsWith(f)));
+        if (vieja) cache.delete(vieja);
+      }
     }
     return cache.get(clave);
   }, [cargarPiper]);
 
-  const hablarPiper = useCallback(async (texto, idioma) => {
+  // Reproduce las partes una tras otra (cada parte se genera y cachea por separado)
+  const hablarPiper = useCallback(async (partes, idioma) => {
     const ctx = audioCtxRef.current;
     if (!ctx) throw new Error('sin AudioContext');
-    const buffer = await sintetizarPiper(texto, idioma);
+    const buffers = [];
+    for (const parte of partes) buffers.push(await sintetizarPiper(parte, idioma));
     if (ctx.state !== 'running') await ctx.resume();
     await new Promise((resolve) => {
-      const src = ctx.createBufferSource();
-      src.buffer = buffer;
-      src.connect(ctx.destination);
-      src.onended = resolve;
-      src.start();
+      let t = ctx.currentTime + 0.05;
+      buffers.forEach((buffer, i) => {
+        const src = ctx.createBufferSource();
+        src.buffer = buffer;
+        src.connect(ctx.destination);
+        if (i === buffers.length - 1) src.onended = resolve;
+        src.start(t);
+        t += buffer.duration + 0.12;
+      });
     });
   }, [sintetizarPiper]);
 
@@ -153,21 +168,23 @@ export default function Pantalla() {
       try {
         const tts = await cargarPiper();
         await tts.download(VOZ_PIPER.es);
+        // Generar de antemano la frase fija, cuando la TV está tranquila
+        await sintetizarPiper(FRASE_FINAL.es, 'es');
         console.log('✓ Voz Piper en español lista');
       } catch (e) { console.warn('No se pudo precargar Piper:', e); }
     }, 3000);
     return () => clearTimeout(t);
-  }, [cargarPiper]);
+  }, [cargarPiper, sintetizarPiper]);
 
-  const hablar = useCallback(async (texto, idioma) => {
+  const hablar = useCallback(async (partes, idioma) => {
     if (!usarServidorRef.current[idioma]) {
-      try { await hablarNavegador(texto, idioma); return; }
+      try { await hablarNavegador(partes.join(' '), idioma); return; }
       catch (e) {
         console.warn(`Voz del navegador (${idioma}) no disponible: ${e.message}. Uso voz Piper interna.`);
         usarServidorRef.current[idioma] = true;
       }
     }
-    try { await hablarPiper(texto, idioma); }
+    try { await hablarPiper(partes, idioma); }
     catch (e) { console.error('No se pudo reproducir la voz:', e); }
   }, [hablarNavegador, hablarPiper]);
 
@@ -179,17 +196,19 @@ export default function Pantalla() {
       return;
     }
     const brasil = esChapaBrasil(s.chapa);
-    const texto = brasil
-      ? `Senha número ${s.numero}. ${s.cliente}. Seu veículo está pronto, pode vir retirá-lo.`
-      : `Ticket número ${s.numero}. ${s.cliente}. Su vehículo está listo, puede pasar a retirarlo.`;
     const idioma = brasil ? 'pt' : 'es';
-    if (usarServidorRef.current[idioma]) sintetizarPiper(texto, idioma).catch(() => {});
+    const partes = [
+      `${brasil ? 'Senha' : 'Ticket'} número ${s.numero}.`,
+      `${s.cliente}.`,
+      FRASE_FINAL[idioma],
+    ];
+    if (usarServidorRef.current[idioma]) partes.forEach(p => sintetizarPiper(p, idioma).catch(() => {}));
     const esperar = (ms) => new Promise(r => setTimeout(r, ms));
     colaRef.current = colaRef.current
       .then(async () => {
         campana();
         await esperar(1200);
-        await hablar(texto, idioma);
+        await hablar(partes, idioma);
         await esperar(500);
       })
       .catch(() => {});
@@ -267,10 +286,29 @@ export default function Pantalla() {
     };
   }, []);
 
+  // ---------- MANTENER LA PANTALLA ACTIVA (Wake Lock) ----------
+  useEffect(() => {
+    let lock = null;
+    const pedir = async () => {
+      try {
+        if ('wakeLock' in navigator && document.visibilityState === 'visible') {
+          lock = await navigator.wakeLock.request('screen');
+        }
+      } catch (e) { /* no soportado */ }
+    };
+    pedir();
+    const onVis = () => { if (document.visibilityState === 'visible') pedir(); };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      document.removeEventListener('visibilitychange', onVis);
+      lock?.release?.().catch(() => {});
+    };
+  }, []);
+
   // ---------- RELOJ / FULLSCREEN ----------
   useEffect(() => {
     document.body.classList.add('tv-active');
-    const t = setInterval(() => setHora(new Date()), 1000);
+    const t = setInterval(() => setHora(new Date()), 10000);
     const onFs = () => setFullscreen(!!document.fullscreenElement);
     document.addEventListener('fullscreenchange', onFs);
 
