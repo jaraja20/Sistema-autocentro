@@ -5,6 +5,7 @@ import Ticket from './Ticket';
 import NasserBrand from '../components/NasserBrand';
 import LicensePlate from '../components/LicensePlate';
 import '../styles/Operador.css';
+import { generarYGuardarAnuncio, borrarAnuncio, precargarVoz } from '../lib/voz';
 
 export default function Operador() {
   const [operadores, setOperadores] = useState([]);
@@ -133,14 +134,26 @@ export default function Operador() {
 
   const reabrirTicket = (ticket) => { setTicketActual(ticket); setMostrarTicket(true); };
 
+  // Descargar la voz en segundo plano al abrir el panel (una sola vez por PC)
+  useEffect(() => {
+    const t = setTimeout(() => precargarVoz('es'), 2000);
+    return () => clearTimeout(t);
+  }, []);
+
   const marcarComoTerminado = async (id) => {
+    const srv = servicios.find(s => s.id === id);
     try { await updateDoc(doc(db, 'servicios', id), { estado: 'culminado', timestamp_culminado: new Date(), anuncios_hechos: 0 }); }
-    catch (error) { console.error('Error:', error); }
+    catch (error) { console.error('Error:', error); return; }
+    // La voz se genera en esta PC y se guarda para que la TV solo la reproduzca
+    if (srv) {
+      generarYGuardarAnuncio({ ...srv, id }).catch((e) => console.error('No se pudo generar la voz del anuncio:', e));
+    }
   };
 
   const marcarComoEntregado = async (id) => {
     try { await updateDoc(doc(db, 'servicios', id), { estado: 'entregado' }); }
     catch (error) { console.error('Error:', error); }
+    borrarAnuncio(id);
   };
 
   const estadoLabel = { en_proceso: 'En proceso', culminado: 'Listo', entregado: 'Entregado' };

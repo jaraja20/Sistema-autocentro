@@ -10,6 +10,8 @@ service cloud.firestore {
     match /operadores/{doc}       { allow read, write: if true; }
     match /servicios_tipos/{doc}  { allow read, write: if true; }
     match /servicios/{doc}        { allow read, write: if true; }
+    // Audio de los anuncios (lo genera la PC del operador, lo reproduce la TV)
+    match /anuncios/{doc}         { allow read, write: if true; }
 
     // Bloquea cualquier otra colección por defecto.
     match /{document=**} {
