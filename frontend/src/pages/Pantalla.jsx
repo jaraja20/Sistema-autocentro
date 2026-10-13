@@ -420,7 +420,7 @@ export default function Pantalla() {
   const idx = total ? displayIdx % total : 0;
   const activo = servicios[idx];
   const siguientes = total > 1 ? [...servicios.slice(idx + 1), ...servicios.slice(0, idx)] : [];
-  const proveedor = PROVIDERS[providerIdx];
+  const proveedor = LOGOS_TV[providerIdx % LOGOS_TV.length]; // logos PNG sin fondo
   const horaTxt = hora.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
   const fechaTxt = hora.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
 
