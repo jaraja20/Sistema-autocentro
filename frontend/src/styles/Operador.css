@@ -581,7 +581,7 @@
 
 .op-srv {
   display: grid;
-  grid-template-columns: 80px 1fr auto auto;
+  grid-template-columns: 80px 1fr auto;
   gap: 18px;
   align-items: center;
   padding: 16px 18px;
@@ -766,3 +766,22 @@
   .op-srv__state { grid-area: state; justify-self: start; }
   .op-srv__actions { grid-area: actions; justify-self: end; }
 }
+
+.op-input-group textarea {
+  padding: 12px 14px;
+  border: 1.5px solid var(--cloud);
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  color: var(--ink);
+  background: var(--pure);
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+}
+.op-input-group textarea:focus {
+  outline: none;
+  border-color: var(--nasser-red);
+  box-shadow: 0 0 0 4px rgba(200, 16, 46, 0.12);
+}
+.op-form .os-tipo { margin-bottom: 4px; }

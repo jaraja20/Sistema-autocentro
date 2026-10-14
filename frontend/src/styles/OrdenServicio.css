@@ -1,0 +1,271 @@
+/* ============================================
+   ORDEN DE SERVICIO: buscador, ítems, ruedas
+   ============================================ */
+
+/* ---- Tipo de orden (Autocentro / Camiones) ---- */
+.os-tipo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 4px;
+  background: #f1f1f4;
+  border-radius: 12px;
+}
+.os-tipo button {
+  border: none;
+  background: transparent;
+  padding: 10px 12px;
+  border-radius: 9px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--steel);
+  cursor: pointer;
+}
+.os-tipo button.is-active {
+  background: #fff;
+  color: var(--nasser-red);
+  box-shadow: var(--shadow-soft);
+}
+
+/* ---- Chips de selección (Auto/Camioneta, PY/BR/ARG) ---- */
+.os-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.os-chips button {
+  border: 1.5px solid var(--cloud);
+  background: #fff;
+  border-radius: 999px;
+  padding: 7px 14px;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--slate);
+  cursor: pointer;
+}
+.os-chips button.is-active {
+  border-color: var(--nasser-red);
+  background: #fdecef;
+  color: var(--nasser-red);
+}
+
+/* ---- Buscador ---- */
+.os-buscador { display: flex; flex-direction: column; gap: 10px; }
+.os-combo { position: relative; }
+.os-combo__icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--steel);
+  pointer-events: none;
+}
+.os-combo input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px 12px 40px;
+  border: 1.5px solid var(--cloud);
+  border-radius: 10px;
+  font: inherit;
+  font-size: 0.95rem;
+  background: #fff;
+}
+.os-combo input:focus { outline: none; border-color: var(--nasser-red); }
+.os-combo__list {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  max-height: 320px;
+  overflow: auto;
+  background: #fff;
+  border: 1px solid var(--cloud);
+  border-radius: 12px;
+  box-shadow: var(--shadow-lift);
+  padding: 6px;
+}
+.os-combo__opt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 9px 10px;
+  border-radius: 8px;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.os-combo__opt.is-active { background: #fdecef; }
+.os-combo__code {
+  min-width: 46px;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: var(--nasser-red);
+}
+.os-combo__name { font-size: 0.92rem; color: var(--ink); }
+.os-combo__opt.is-libre .os-combo__name { color: var(--steel); font-style: italic; }
+.os-combo__empty { padding: 12px; color: var(--mist); font-size: 0.85rem; }
+
+/* ---- Tabla de ítems ---- */
+.os-items {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.os-items th {
+  text-align: left;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--steel);
+  padding: 6px 8px;
+  border-bottom: 2px solid var(--cloud);
+}
+.os-items td {
+  padding: 7px 8px;
+  border-bottom: 1px solid #f0f0f3;
+}
+.os-items__code { font-family: var(--font-mono); font-weight: 700; color: var(--nasser-red); }
+.os-items__empty { text-align: center; color: var(--mist); padding: 16px 8px !important; }
+.os-items__qty {
+  width: 60px;
+  padding: 5px 6px;
+  border: 1.5px solid var(--cloud);
+  border-radius: 6px;
+  font: inherit;
+}
+.os-items__del {
+  border: none;
+  background: #f4f4f7;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--steel);
+}
+.os-items__del:hover { background: #fdecef; color: var(--nasser-red); }
+
+/* ---- Ruedas ---- */
+.os-ruedas {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  background: var(--paper-warm);
+  border-radius: 12px;
+}
+.os-ruedas__svg { width: 100%; max-width: 230px; height: auto; user-select: none; }
+.os-ruedas__svg--camion { max-width: 520px; }
+.os-ruedas__body { fill: #ffffff; stroke: #c9c9d2; stroke-width: 2; }
+.os-ruedas__glass { fill: #eef0f4; }
+.os-ruedas__eje { stroke: #9a9aa6; stroke-width: 4; }
+.os-ruedas__chasis { stroke: #3a3a45; stroke-width: 6; fill: none; stroke-linecap: round; }
+.os-ruedas__chasis--fino { stroke-width: 3; }
+.os-ruedas__arrow { stroke: #3a3a45; stroke-width: 3; fill: none; stroke-linecap: round; }
+.os-ruedas__txt { font-size: 11px; font-weight: 700; letter-spacing: 2px; fill: var(--steel); }
+
+.os-rueda rect { fill: #2a2a35; cursor: pointer; transition: fill 0.12s ease; }
+.os-rueda:hover rect { fill: #55556a; }
+.os-rueda.is-sel rect { fill: var(--nasser-red); }
+.os-rueda.is-ro rect { cursor: default; }
+.os-rueda.is-ro:hover rect { fill: #2a2a35; }
+.os-rueda.is-ro.is-sel:hover rect { fill: var(--nasser-red); }
+.os-rueda__check { stroke: #fff; stroke-width: 3; fill: none; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+
+.os-ruedas__bar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.os-ruedas__sel { font-size: 0.82rem; color: var(--slate); }
+.os-ruedas__btns { display: flex; gap: 6px; }
+.os-ruedas__btns button {
+  border: 1.5px solid var(--cloud);
+  background: #fff;
+  border-radius: 8px;
+  padding: 5px 10px;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.os-ruedas__btns button:disabled { opacity: 0.4; cursor: default; }
+
+/* ---- Cubiertas usadas retiradas (tablero del jefe) ---- */
+.os-retiradas { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.os-retiradas th {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--steel);
+  text-align: left;
+  padding: 4px 6px;
+  border-bottom: 2px solid var(--cloud);
+}
+.os-retiradas td { padding: 4px 4px; border-bottom: 1px solid #f0f0f3; }
+.os-retiradas input,
+.os-retiradas select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 7px;
+  border: 1.5px solid var(--cloud);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 0.85rem;
+}
+.os-add {
+  margin-top: 6px;
+  border: 1.5px dashed var(--cloud);
+  background: #fff;
+  border-radius: 8px;
+  padding: 7px 12px;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--slate);
+  cursor: pointer;
+}
+
+/* Productos con código manual (cubiertas, válvulas) */
+.os-combo__hint {
+  margin-left: auto;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--amber);
+  background: var(--amber-soft);
+  border-radius: 999px;
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+.os-items__code-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 5px 7px;
+  border: 1.5px solid var(--cloud);
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: var(--nasser-red);
+}
+.os-items__code-input.is-empty { border-color: var(--amber); background: #fff8ec; }
+.os-items__code-input:focus { outline: none; border-color: var(--nasser-red); }
+.os-items__detalle {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 5px;
+  padding: 5px 7px;
+  border: 1.5px solid var(--cloud);
+  border-radius: 6px;
+  font: inherit;
+  font-size: 0.82rem;
+}
+.os-items__detalle:focus { outline: none; border-color: var(--nasser-red); }

@@ -4,15 +4,17 @@ import {
   collection, addDoc, deleteDoc, doc, getDocs, query, where
 } from 'firebase/firestore';
 import NasserBrand from '../components/NasserBrand';
+import TableroJefe from '../components/TableroJefe';
+import { CATALOGO_ORDENES, TIPOS_ORDEN } from '../lib/catalogo';
 import '../styles/Admin.css';
 
 export default function Admin() {
-  const [activeTab, setActiveTab] = useState('servicios');
+  const [activeTab, setActiveTab] = useState('tablero');
   const [serviciosTipos, setServiciosTipos] = useState([]);
   const [operadores, setOperadores] = useState([]);
   const [estadisticas, setEstadisticas] = useState({ cantidad: 0, porServicio: {} });
 
-  const [nuevoServicio, setNuevoServicio] = useState({ nombre: '', descripcion: '' });
+  const [nuevoServicio, setNuevoServicio] = useState({ codigo: '', nombre: '', tipo: 'auto', descripcion: '' });
   const [nuevoOperador, setNuevoOperador] = useState({ nombre: '', cedula: '' });
 
   useEffect(() => {
@@ -61,17 +63,38 @@ export default function Admin() {
 
   const agregarServicio = async (e) => {
     e.preventDefault();
+    const codigo = nuevoServicio.codigo.trim();
     if (!nuevoServicio.nombre.trim()) { alert('Completa el nombre del servicio'); return; }
+    if (codigo && serviciosTipos.some(s => String(s.codigo || '') === codigo)) {
+      alert(`El código ${codigo} ya existe`); return;
+    }
     try {
       await addDoc(collection(db, 'servicios_tipos'), {
-        nombre: nuevoServicio.nombre,
+        codigo, // se guarda como texto para respetar los ceros (ej: 0004)
+        nombre: nuevoServicio.nombre.trim(),
+        tipo: nuevoServicio.tipo,
         descripcion: nuevoServicio.descripcion,
         activo: true,
         timestamp: new Date()
       });
-      setNuevoServicio({ nombre: '', descripcion: '' });
+      setNuevoServicio({ codigo: '', nombre: '', tipo: nuevoServicio.tipo, descripcion: '' });
       cargarServicios();
     } catch (e) { console.error(e); alert('Error al agregar servicio'); }
+  };
+
+  // Carga los servicios de las órdenes en papel (con sus códigos) que todavía no estén
+  const importarCatalogo = async () => {
+    const existe = (c) => serviciosTipos.some(s =>
+      c.codigo ? String(s.codigo || '') === c.codigo : (!s.codigo && s.nombre?.toLowerCase() === c.nombre.toLowerCase()));
+    const faltan = CATALOGO_ORDENES.filter(c => !existe(c));
+    if (!faltan.length) { alert('El catálogo de las órdenes ya está cargado'); return; }
+    if (!confirm(`Se van a agregar ${faltan.length} servicios con sus códigos. ¿Continuar?`)) return;
+    try {
+      for (const c of faltan) {
+        await addDoc(collection(db, 'servicios_tipos'), { ...c, descripcion: '', activo: true, timestamp: new Date() });
+      }
+      cargarServicios();
+    } catch (e) { console.error(e); alert('Error al importar el catálogo'); }
   };
 
   const eliminarServicio = async (id) => {
@@ -94,11 +117,11 @@ export default function Admin() {
       });
       setNuevoOperador({ nombre: '', cedula: '' });
       cargarOperadores();
-    } catch (e) { console.error(e); alert('Error al agregar operador'); }
+    } catch (e) { console.error(e); alert('Error al agregar vendedor'); }
   };
 
   const eliminarOperador = async (id) => {
-    if (!confirm('¿Eliminar este operador?')) return;
+    if (!confirm('¿Eliminar este vendedor?')) return;
     try { await deleteDoc(doc(db, 'operadores', id)); cargarOperadores(); }
     catch (e) { console.error(e); }
   };
@@ -107,11 +130,15 @@ export default function Admin() {
   const mesActual = new Date().toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
 
   const tabs = [
+    { id: 'tablero', label: 'Jefe de autocentro', icon: (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <rect x="3" y="3" width="5" height="18" rx="1.5"/><rect x="10" y="3" width="5" height="12" rx="1.5"/><rect x="17" y="3" width="4" height="8" rx="1.5"/>
+      </svg>) },
     { id: 'servicios', label: 'Servicios', icon: (
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M9 11H15M9 15H13M6 3H18C19.1046 3 20 3.89543 20 5V19C20 20.1046 19.1046 21 18 21H6C4.89543 21 4 20.1046 4 19V5C4 3.89543 4.89543 3 6 3Z"/>
       </svg>) },
-    { id: 'operadores', label: 'Operadores', icon: (
+    { id: 'operadores', label: 'Vendedores', icon: (
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M20 21V19C20 16.7909 18.2091 15 16 15H8C5.79086 15 4 16.7909 4 19V21M12 11C14.2091 11 16 9.20914 16 7C16 4.79086 14.2091 3 12 3C9.79086 3 8 4.79086 8 7C8 9.20914 9.79086 11 12 11Z"/>
       </svg>) },
@@ -147,7 +174,7 @@ export default function Admin() {
 
         <div className="ad-sidebar__quick">
           <a href="/operador" className="ad-quick" data-testid="link-operador">
-            <span>Operador</span>
+            <span>Vendedor</span>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M9 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round"/></svg>
           </a>
           <a href="/pantalla" target="_blank" rel="noreferrer" className="ad-quick" data-testid="link-pantalla">
@@ -169,16 +196,29 @@ export default function Admin() {
           </div>
         </header>
 
+        {activeTab === 'tablero' && (
+          <section className="ad-section" data-testid="section-tablero">
+            <TableroJefe />
+          </section>
+        )}
+
         {activeTab === 'servicios' && (
           <section className="ad-section" data-testid="section-servicios">
             <div className="ad-card">
               <div className="ad-card__head">
                 <div>
                   <h2>Agregar nuevo servicio</h2>
-                  <p>Estos aparecerán como opciones para el operador</p>
+                  <p>Estos aparecerán como opciones para el vendedor</p>
                 </div>
               </div>
-              <form className="ad-form" onSubmit={agregarServicio}>
+              <form className="ad-form ad-form--4" onSubmit={agregarServicio}>
+                <div className="ad-input">
+                  <label>Código</label>
+                  <input type="text" inputMode="numeric" placeholder="Ej: 0699"
+                    value={nuevoServicio.codigo}
+                    onChange={(e) => setNuevoServicio({ ...nuevoServicio, codigo: e.target.value.replace(/\s/g, '') })}
+                    data-testid="input-servicio-codigo" />
+                </div>
                 <div className="ad-input">
                   <label>Nombre del servicio</label>
                   <input type="text" placeholder="Ej: Alineación y balanceo"
@@ -187,11 +227,14 @@ export default function Admin() {
                     data-testid="input-servicio-nombre" />
                 </div>
                 <div className="ad-input">
-                  <label>Descripción</label>
-                  <input type="text" placeholder="Descripción breve"
-                    value={nuevoServicio.descripcion}
-                    onChange={(e) => setNuevoServicio({ ...nuevoServicio, descripcion: e.target.value })}
-                    data-testid="input-servicio-descripcion" />
+                  <label>Orden</label>
+                  <select value={nuevoServicio.tipo}
+                    onChange={(e) => setNuevoServicio({ ...nuevoServicio, tipo: e.target.value })}
+                    data-testid="select-servicio-tipo">
+                    <option value="auto">Autocentro</option>
+                    <option value="camion">Centro de camiones</option>
+                    <option value="ambos">Ambas</option>
+                  </select>
                 </div>
                 <button type="submit" className="ad-btn ad-btn--primary" data-testid="btn-add-servicio">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M12 5v14M5 12h14" strokeLinecap="round"/></svg>
@@ -203,17 +246,27 @@ export default function Admin() {
             <div className="ad-card ad-card--list">
               <div className="ad-card__head">
                 <h2>Servicios registrados</h2>
-                <span className="ad-count">{serviciosTipos.length}</span>
+                <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                  <button type="button" className="ad-btn ad-btn--ghost" onClick={importarCatalogo} data-testid="btn-importar-catalogo">
+                    Cargar servicios de las órdenes
+                  </button>
+                  <span className="ad-count">{serviciosTipos.length}</span>
+                </div>
               </div>
               {serviciosTipos.length === 0 ? (
                 <div className="ad-empty">Aún no hay servicios registrados</div>
               ) : (
                 <ul className="ad-list">
-                  {serviciosTipos.map(s => (
+                  {[...serviciosTipos]
+                    .sort((a, b) => (a.tipo || '').localeCompare(b.tipo || '') || String(a.codigo || '~').localeCompare(String(b.codigo || '~')))
+                    .map(s => (
                     <li key={s.id} className="ad-item" data-testid={`servicio-${s.id}`}>
+                      <div className="ad-item__avatar" style={{ width: 'auto', minWidth: 54, padding: '0 8px', fontFamily: 'var(--font-mono)', fontSize: '0.85rem' }}>
+                        {s.codigo || '—'}
+                      </div>
                       <div className="ad-item__body">
                         <strong>{s.nombre}</strong>
-                        <span>{s.descripcion || 'Sin descripción'}</span>
+                        <span>{TIPOS_ORDEN[s.tipo] || 'Ambas órdenes'}{s.descripcion ? ` · ${s.descripcion}` : ''}</span>
                       </div>
                       <button type="button" className="ad-btn-del" onClick={() => eliminarServicio(s.id)} data-testid={`btn-del-servicio-${s.id}`}>
                         Eliminar
@@ -231,7 +284,7 @@ export default function Admin() {
             <div className="ad-card">
               <div className="ad-card__head">
                 <div>
-                  <h2>Agregar operador</h2>
+                  <h2>Agregar vendedor</h2>
                   <p>Personal habilitado para registrar servicios</p>
                 </div>
               </div>
@@ -259,11 +312,11 @@ export default function Admin() {
 
             <div className="ad-card ad-card--list">
               <div className="ad-card__head">
-                <h2>Operadores registrados</h2>
+                <h2>Vendedores registrados</h2>
                 <span className="ad-count">{operadores.length}</span>
               </div>
               {operadores.length === 0 ? (
-                <div className="ad-empty">Aún no hay operadores registrados</div>
+                <div className="ad-empty">Aún no hay vendedores registrados</div>
               ) : (
                 <ul className="ad-list">
                   {operadores.map(op => (

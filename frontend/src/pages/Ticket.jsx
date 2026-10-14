@@ -1,14 +1,8 @@
-import { useEffect } from 'react';
 import '../styles/Ticket.css';
+import { nombresRuedas } from '../components/SelectorRuedas';
 
+// El diálogo de impresión solo se abre al tocar "Imprimir ticket" (no automático)
 export default function Ticket({ servicio, onClose }) {
-  useEffect(() => {
-    if (servicio) {
-      const t = setTimeout(() => window.print(), 500);
-      return () => clearTimeout(t);
-    }
-  }, [servicio]);
-
   if (!servicio) return null;
 
   const fecha = servicio.timestamp_inicio?.toDate
@@ -29,7 +23,9 @@ export default function Ticket({ servicio, onClose }) {
               <img src="/logos/nasser.png" alt="Nasser Cubiertas" />
             </div>
             <div className="tk-head__brand">NASSER CUBIERTAS</div>
-            <div className="tk-head__slogan">AUTOCENTRO OFICIAL</div>
+            <div className="tk-head__slogan">
+              {servicio.tipo_orden === 'camion' ? 'ORDEN DE SERVICIO · CENTRO DE CAMIONES' : 'ORDEN DE SERVICIO · AUTOCENTRO'}
+            </div>
           </div>
 
           <div className="tk-checker" aria-hidden="true" />
@@ -49,6 +45,12 @@ export default function Ticket({ servicio, onClose }) {
             <span>{fechaStr}</span>
             <span>{horaStr} hs</span>
           </div>
+          {(servicio.nota_pedido || servicio.prisma) && (
+            <div className="tk-row-inline">
+              <span>{servicio.nota_pedido ? `Nota/Pedido: ${servicio.nota_pedido}` : ''}</span>
+              <span>{servicio.prisma ? `Prisma: ${servicio.prisma}` : ''}</span>
+            </div>
+          )}
 
           <div className="tk-divider tk-divider--dashed" />
 
@@ -64,24 +66,68 @@ export default function Ticket({ servicio, onClose }) {
               <span className="tk-line__v">{servicio.cliente_cedula}</span>
             </div>
           )}
+          {servicio.telefono && (
+            <div className="tk-line">
+              <span className="tk-line__k">Teléfono</span>
+              <span className="tk-line__v">{servicio.telefono}</span>
+            </div>
+          )}
+          {servicio.modelo_vehiculo && (
+            <div className="tk-line">
+              <span className="tk-line__k">Vehículo</span>
+              <span className="tk-line__v">
+                {servicio.modelo_vehiculo}
+                {servicio.tipo_vehiculo && servicio.tipo_vehiculo !== 'camion' ? ` (${servicio.tipo_vehiculo})` : ''}
+              </span>
+            </div>
+          )}
+          {servicio.km && (
+            <div className="tk-line">
+              <span className="tk-line__k">Km</span>
+              <span className="tk-line__v">{servicio.km}</span>
+            </div>
+          )}
           <div className="tk-line">
             <span className="tk-line__k">Chapa</span>
-            <span className="tk-line__v tk-line__v--plate">{servicio.chapa || '—'}</span>
+            <span className="tk-line__v tk-line__v--plate">
+              {servicio.chapa || '—'}{servicio.pais_chapa ? ` (${servicio.pais_chapa})` : ''}
+            </span>
           </div>
 
           <div className="tk-divider tk-divider--dashed" />
 
           {/* SERVICIO */}
-          <div className="tk-section-title">SERVICIO</div>
-          <div className="tk-line">
-            <span className="tk-line__k">Detalle</span>
-            <span className="tk-line__v">{servicio.servicio_nombre || '—'}</span>
-          </div>
+          <div className="tk-section-title">SERVICIOS / PRODUCTOS</div>
+          {Array.isArray(servicio.items) && servicio.items.length > 0 ? (
+            servicio.items.map((it, i) => (
+              <div className="tk-line" key={i}>
+                <span className="tk-line__k">{it.codigo || '—'}</span>
+                <span className="tk-line__v">{it.descripcion}{it.detalle ? ` (${it.detalle})` : ''} x{it.cantidad}</span>
+              </div>
+            ))
+          ) : (
+            <div className="tk-line">
+              <span className="tk-line__k">Detalle</span>
+              <span className="tk-line__v">{servicio.servicio_nombre || '—'}</span>
+            </div>
+          )}
+          {Array.isArray(servicio.ruedas) && servicio.ruedas.length > 0 && (
+            <div className="tk-line">
+              <span className="tk-line__k">Ruedas</span>
+              <span className="tk-line__v">{nombresRuedas(servicio.tipo_orden, servicio.ruedas).join(', ')}</span>
+            </div>
+          )}
+          {servicio.observaciones && (
+            <div className="tk-line">
+              <span className="tk-line__k">Obs.</span>
+              <span className="tk-line__v">{servicio.observaciones}</span>
+            </div>
+          )}
 
           <div className="tk-divider tk-divider--dashed" />
 
           {/* OPERADOR */}
-          <div className="tk-section-title">OPERADOR</div>
+          <div className="tk-section-title">VENDEDOR</div>
           <div className="tk-line">
             <span className="tk-line__k">Atendido por</span>
             <span className="tk-line__v">{servicio.operador_nombre || '—'}</span>

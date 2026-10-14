@@ -1,11 +1,13 @@
 import { useState, useEffect, useRef } from 'react';
 import { db } from '../firebase/config';
-import { collection, addDoc, getDocs, updateDoc, doc, query, where, onSnapshot } from 'firebase/firestore';
+import { collection, addDoc, getDocs, query, where, onSnapshot } from 'firebase/firestore';
 import Ticket from './Ticket';
 import NasserBrand from '../components/NasserBrand';
-import LicensePlate from '../components/LicensePlate';
+import LicensePlate, { esChapaBrasil } from '../components/LicensePlate';
+import BuscadorServicios from '../components/BuscadorServicios';
+import SelectorRuedas from '../components/SelectorRuedas';
+import { CATALOGO_ORDENES, resumenItems } from '../lib/catalogo';
 import '../styles/Operador.css';
-import { generarYGuardarAnuncio, borrarAnuncio, precargarVoz } from '../lib/voz';
 
 export default function Operador() {
   const [operadores, setOperadores] = useState([]);
@@ -16,16 +18,17 @@ export default function Operador() {
   const [ticketActual, setTicketActual] = useState(null);
   const [historialTickets, setHistorialTickets] = useState([]);
 
-  const [formData, setFormData] = useState({
-    operador_id: '',
-    operador_nombre: '',
-    operador_cedula: '',
-    cliente: '',
-    cliente_cedula: '',
-    chapa: '',
-    servicio_tipo_id: '',
-    servicio_nombre: ''
-  });
+  const FORM_VACIO = {
+    operador_id: '', operador_nombre: '', operador_cedula: '',
+    tipo_orden: 'auto', nota_pedido: '', prisma: '',
+    cliente: '', cliente_cedula: '', telefono: '',
+    modelo_vehiculo: '', tipo_vehiculo: 'auto', km: '',
+    chapa: '', pais_chapa: 'PY', observaciones: '',
+  };
+  const [formData, setFormData] = useState(FORM_VACIO);
+  const [items, setItems] = useState([]);
+  const [ruedas, setRuedas] = useState([]);
+  const [paisManual, setPaisManual] = useState(false);
 
   const [filtroOperador, setFiltroOperador] = useState('');
   const [mostrarDropOperador, setMostrarDropOperador] = useState(false);
@@ -88,15 +91,41 @@ export default function Operador() {
     setFiltroOperador('');
   };
 
+  // Catálogo: el de Firebase; si todavía no tiene códigos cargados, se usa el de las órdenes en papel
+  const catalogo = serviciosTipos.some(s => s.codigo) ? serviciosTipos : [...serviciosTipos, ...CATALOGO_ORDENES];
+
+  const cambiarChapa = (valor) => {
+    const chapa = valor.toUpperCase();
+    const datos = { ...formData, chapa };
+    if (!paisManual) datos.pais_chapa = esChapaBrasil(chapa) ? 'BR' : 'PY';
+    setFormData(datos);
+  };
+
+  const cambiarTipoOrden = (tipo) => {
+    if (tipo === formData.tipo_orden) return;
+    if ((items.length || ruedas.length) && !confirm('Cambiar el tipo de orden borra los servicios y ruedas cargados. ¿Continuar?')) return;
+    setItems([]);
+    setRuedas([]);
+    setFormData({ ...formData, tipo_orden: tipo });
+  };
+
   const operadoresFiltrados = operadores.filter(op =>
     op.nombre.toLowerCase().includes(filtroOperador.toLowerCase()) || op.cedula.includes(filtroOperador)
   );
 
   const guardarServicio = async (e) => {
     e.preventDefault();
-    if (!formData.operador_id || !formData.cliente.trim() || !formData.chapa.trim() ||
-        !formData.servicio_tipo_id) {
-      alert('Completa todos los campos');
+    if (!formData.operador_id || !formData.cliente.trim() || !formData.chapa.trim()) {
+      alert('Completá vendedor, cliente y chapa');
+      return;
+    }
+    if (items.length === 0) {
+      alert('Agregá al menos un servicio o producto');
+      return;
+    }
+    const sinCodigo = items.filter(it => it.codigo_manual && !String(it.codigo || '').trim());
+    if (sinCodigo.length) {
+      alert(`Falta el código de: ${sinCodigo.map(it => it.descripcion).join(', ')}.\nVerificalo en el sistema y cargalo antes de generar el ticket.`);
       return;
     }
     try {
@@ -108,8 +137,19 @@ export default function Operador() {
         cliente: formData.cliente,
         cliente_cedula: formData.cliente_cedula,
         chapa: formData.chapa,
-        servicio_tipo_id: formData.servicio_tipo_id,
-        servicio_nombre: formData.servicio_nombre,
+        pais_chapa: formData.pais_chapa,
+        tipo_orden: formData.tipo_orden,
+        nota_pedido: formData.nota_pedido,
+        prisma: formData.prisma,
+        telefono: formData.telefono,
+        modelo_vehiculo: formData.modelo_vehiculo,
+        tipo_vehiculo: formData.tipo_orden === 'auto' ? formData.tipo_vehiculo : 'camion',
+        km: formData.tipo_orden === 'camion' ? formData.km : '',
+        items,
+        ruedas,
+        observaciones: formData.observaciones,
+        servicio_tipo_id: items[0]?.servicio_tipo_id || '',
+        servicio_nombre: resumenItems(items),
         estado: 'en_proceso',
         timestamp_inicio: new Date(),
         anuncios_hechos: 0,
@@ -120,11 +160,15 @@ export default function Operador() {
       setHistorialTickets([nuevoTicket, ...historialTickets]);
       setTicketActual(nuevoTicket);
       setMostrarTicket(true);
+      // Mantener vendedor y tipo de orden para cargar la siguiente más rápido
       setFormData({
-        operador_id: '', operador_nombre: '', operador_cedula: '',
-        cliente: '', cliente_cedula: '', chapa: '',
-        servicio_tipo_id: '', servicio_nombre: ''
+        ...FORM_VACIO,
+        operador_id: formData.operador_id, operador_nombre: formData.operador_nombre,
+        operador_cedula: formData.operador_cedula, tipo_orden: formData.tipo_orden,
       });
+      setItems([]);
+      setRuedas([]);
+      setPaisManual(false);
       setNumero(numero + 1);
     } catch (error) {
       console.error('Error:', error);
@@ -133,28 +177,6 @@ export default function Operador() {
   };
 
   const reabrirTicket = (ticket) => { setTicketActual(ticket); setMostrarTicket(true); };
-
-  // Descargar la voz en segundo plano al abrir el panel (una sola vez por PC)
-  useEffect(() => {
-    const t = setTimeout(() => precargarVoz('es'), 2000);
-    return () => clearTimeout(t);
-  }, []);
-
-  const marcarComoTerminado = async (id) => {
-    const srv = servicios.find(s => s.id === id);
-    try { await updateDoc(doc(db, 'servicios', id), { estado: 'culminado', timestamp_culminado: new Date(), anuncios_hechos: 0 }); }
-    catch (error) { console.error('Error:', error); return; }
-    // La voz se genera en esta PC y se guarda para que la TV solo la reproduzca
-    if (srv) {
-      generarYGuardarAnuncio({ ...srv, id }).catch((e) => console.error('No se pudo generar la voz del anuncio:', e));
-    }
-  };
-
-  const marcarComoEntregado = async (id) => {
-    try { await updateDoc(doc(db, 'servicios', id), { estado: 'entregado' }); }
-    catch (error) { console.error('Error:', error); }
-    borrarAnuncio(id);
-  };
 
   const estadoLabel = { en_proceso: 'En proceso', culminado: 'Listo', entregado: 'Entregado' };
   const contadorEnProceso = servicios.filter(s => s.estado === 'en_proceso').length;
@@ -165,7 +187,7 @@ export default function Operador() {
       {/* HEADER */}
       <header className="op-header" data-testid="operador-header">
         <div className="op-header__inner">
-          <NasserBrand subtitle="Panel de Operador" variant="dark" />
+          <NasserBrand subtitle="Panel de Vendedor" variant="dark" />
 
           <div className="op-header__center">
             <div className="op-metric">
@@ -209,14 +231,23 @@ export default function Operador() {
               </div>
             </div>
 
+            <div className="os-tipo" data-testid="tipo-orden">
+              <button type="button" className={formData.tipo_orden === 'auto' ? 'is-active' : ''} onClick={() => cambiarTipoOrden('auto')}>
+                Autocentro
+              </button>
+              <button type="button" className={formData.tipo_orden === 'camion' ? 'is-active' : ''} onClick={() => cambiarTipoOrden('camion')}>
+                Centro de camiones
+              </button>
+            </div>
+
             <div className="op-fieldset">
-              <span className="op-fieldset__label">Operador</span>
+              <span className="op-fieldset__label">Vendedor</span>
 
               <div className="op-input-group" ref={refDropOperador}>
-                <label>Nombre operador</label>
+                <label>Nombre del vendedor</label>
                 <input
                   type="text"
-                  placeholder="Buscar operador por nombre o cédula…"
+                  placeholder="Buscar vendedor por nombre o cédula…"
                   value={filtroOperador || formData.operador_nombre}
                   onChange={(e) => { setFiltroOperador(e.target.value); setMostrarDropOperador(true); }}
                   onFocus={() => setMostrarDropOperador(true)}
@@ -225,7 +256,7 @@ export default function Operador() {
                 {mostrarDropOperador && (
                   <div className="op-dropdown" data-testid="dropdown-operadores">
                     {operadoresFiltrados.length === 0 ? (
-                      <div className="op-dropdown__empty">Sin operadores</div>
+                      <div className="op-dropdown__empty">Sin vendedores</div>
                     ) : operadoresFiltrados.map(op => (
                       <button type="button" key={op.id} className="op-dropdown__item" onClick={() => seleccionarOperador(op)}>
                         <span>{op.nombre}</span>
@@ -243,6 +274,25 @@ export default function Operador() {
             </div>
 
             <div className="op-fieldset">
+              <span className="op-fieldset__label">Orden</span>
+              <div className="op-row-2">
+                <div className="op-input-group">
+                  <label>N° Nota / Pedido</label>
+                  <input type="text" placeholder="Ej: 123456"
+                    value={formData.nota_pedido}
+                    onChange={(e) => setFormData({ ...formData, nota_pedido: e.target.value })}
+                    data-testid="input-nota-pedido" />
+                </div>
+                <div className="op-input-group">
+                  <label>Prisma (opcional)</label>
+                  <input type="text" placeholder="Prisma"
+                    value={formData.prisma}
+                    onChange={(e) => setFormData({ ...formData, prisma: e.target.value })} />
+                </div>
+              </div>
+            </div>
+
+            <div className="op-fieldset">
               <span className="op-fieldset__label">Cliente</span>
               <div className="op-row-2">
                 <div className="op-input-group">
@@ -253,39 +303,94 @@ export default function Operador() {
                     data-testid="input-cliente" />
                 </div>
                 <div className="op-input-group">
-                  <label>Cédula (opcional)</label>
-                  <input type="text" placeholder="Cédula"
-                    value={formData.cliente_cedula}
-                    onChange={(e) => setFormData({ ...formData, cliente_cedula: e.target.value })}
-                    data-testid="input-cliente-cedula" />
+                  <label>Teléfono</label>
+                  <input type="tel" placeholder="Ej: 0981 123 456"
+                    value={formData.telefono}
+                    onChange={(e) => setFormData({ ...formData, telefono: e.target.value })}
+                    data-testid="input-telefono" />
                 </div>
               </div>
               <div className="op-input-group">
-                <label>Chapa del vehículo</label>
-                <input type="text" placeholder="Ej: AB-123-CD" className="op-input-plate"
-                  value={formData.chapa}
-                  onChange={(e) => setFormData({ ...formData, chapa: e.target.value.toUpperCase() })}
-                  data-testid="input-chapa" />
+                <label>Cédula (opcional)</label>
+                <input type="text" placeholder="Cédula"
+                  value={formData.cliente_cedula}
+                  onChange={(e) => setFormData({ ...formData, cliente_cedula: e.target.value })}
+                  data-testid="input-cliente-cedula" />
               </div>
             </div>
 
             <div className="op-fieldset">
-              <span className="op-fieldset__label">Servicio</span>
+              <span className="op-fieldset__label">Vehículo</span>
+              <div className="op-row-2">
+                <div className="op-input-group">
+                  <label>{formData.tipo_orden === 'camion' ? 'Modelo del camión' : 'Modelo del vehículo'}</label>
+                  <input type="text" placeholder={formData.tipo_orden === 'camion' ? 'Ej: Scania R450' : 'Ej: Toyota Hilux'}
+                    value={formData.modelo_vehiculo}
+                    onChange={(e) => setFormData({ ...formData, modelo_vehiculo: e.target.value })}
+                    data-testid="input-modelo" />
+                </div>
+                {formData.tipo_orden === 'camion' ? (
+                  <div className="op-input-group">
+                    <label>Km del camión</label>
+                    <input type="text" inputMode="numeric" placeholder="Ej: 350000"
+                      value={formData.km}
+                      onChange={(e) => setFormData({ ...formData, km: e.target.value })}
+                      data-testid="input-km" />
+                  </div>
+                ) : (
+                  <div className="op-input-group">
+                    <label>Tipo</label>
+                    <div className="os-chips">
+                      {[['auto', 'Auto'], ['camioneta', 'Camioneta']].map(([v, l]) => (
+                        <button type="button" key={v} className={formData.tipo_vehiculo === v ? 'is-active' : ''}
+                          onClick={() => setFormData({ ...formData, tipo_vehiculo: v })}>{l}</button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+              <div className="op-row-2">
+                <div className="op-input-group">
+                  <label>Chapa</label>
+                  <input type="text" placeholder="Ej: ABCD 123" className="op-input-plate"
+                    value={formData.chapa}
+                    onChange={(e) => cambiarChapa(e.target.value)}
+                    data-testid="input-chapa" />
+                </div>
+                <div className="op-input-group">
+                  <label>País de la chapa</label>
+                  <div className="os-chips">
+                    {['PY', 'BR', 'ARG'].map(p => (
+                      <button type="button" key={p} className={formData.pais_chapa === p ? 'is-active' : ''}
+                        onClick={() => { setPaisManual(true); setFormData({ ...formData, pais_chapa: p }); }}>{p}</button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="op-fieldset">
+              <span className="op-fieldset__label">Servicios / productos</span>
+              <BuscadorServicios
+                catalogo={catalogo}
+                tipoOrden={formData.tipo_orden}
+                items={items}
+                onChange={setItems}
+              />
+            </div>
+
+            <div className="op-fieldset">
+              <span className="op-fieldset__label">Ruedas a trabajar</span>
+              <SelectorRuedas tipoOrden={formData.tipo_orden} value={ruedas} onChange={setRuedas} />
+            </div>
+
+            <div className="op-fieldset">
+              <span className="op-fieldset__label">Observaciones</span>
               <div className="op-input-group">
-                <label>Tipo de servicio</label>
-                <select
-                  value={formData.servicio_tipo_id}
-                  onChange={(e) => {
-                    const srv = serviciosTipos.find(s => s.id === e.target.value);
-                    setFormData({ ...formData, servicio_tipo_id: e.target.value, servicio_nombre: srv?.nombre || '' });
-                  }}
-                  data-testid="select-servicio"
-                >
-                  <option value="">— Seleccionar —</option>
-                  {serviciosTipos.map(srv => (
-                    <option key={srv.id} value={srv.id}>{srv.nombre}</option>
-                  ))}
-                </select>
+                <textarea rows={2} placeholder="Opcional"
+                  value={formData.observaciones}
+                  onChange={(e) => setFormData({ ...formData, observaciones: e.target.value })}
+                  data-testid="input-obs" />
               </div>
             </div>
 
@@ -328,7 +433,7 @@ export default function Operador() {
             <div className="op-services__head">
               <div>
                 <h2>Servicios activos</h2>
-                <p>Actualización en tiempo real</p>
+                <p>El jefe de autocentro los marca como listos</p>
               </div>
               <div className="op-live-dot"><span /> LIVE</div>
             </div>
@@ -360,7 +465,7 @@ export default function Operador() {
                     <div className="op-srv__body">
                       <div className="op-srv__client">
                         <strong>{srv.cliente}</strong>
-                        <LicensePlate value={srv.chapa} size="sm" />
+                        <LicensePlate value={srv.chapa} pais={srv.pais_chapa} size="sm" />
                       </div>
                       <div className="op-srv__meta">
                         <span>{srv.servicio_nombre}</span>
@@ -371,18 +476,6 @@ export default function Operador() {
                     <div className={`op-srv__state op-srv__state--${srv.estado}`}>
                       <span className="op-srv__pulse" />
                       {estadoLabel[srv.estado]}
-                    </div>
-                    <div className="op-srv__actions" onClick={(e) => e.stopPropagation()}>
-                      {srv.estado === 'en_proceso' && (
-                        <button className="op-btn op-btn--ready" onClick={() => marcarComoTerminado(srv.id)} data-testid={`btn-culminar-${srv.numero}`}>
-                          Marcar listo
-                        </button>
-                      )}
-                      {srv.estado === 'culminado' && (
-                        <button className="op-btn op-btn--deliver" onClick={() => marcarComoEntregado(srv.id)} data-testid={`btn-entregar-${srv.numero}`}>
-                          Entregar
-                        </button>
-                      )}
                     </div>
                   </div>
                 ))}

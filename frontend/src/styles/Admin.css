@@ -496,3 +496,16 @@
   .ad-sidebar { flex-direction: column; }
   .ad-nav { flex-direction: column; }
 }
+
+/* Formulario de servicios: código · nombre · orden · botón */
+.ad-form--4 { grid-template-columns: 130px 2fr 210px auto; }
+.ad-input select {
+  padding: 11px 12px;
+  border: 1.5px solid var(--cloud);
+  border-radius: 10px;
+  font: inherit;
+  font-size: 0.92rem;
+  background: #fff;
+}
+.ad-input select:focus { outline: none; border-color: var(--nasser-red); }
+@media (max-width: 1000px) { .ad-form--4 { grid-template-columns: 1fr; } }

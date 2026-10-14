@@ -500,7 +500,7 @@ function ReadyView({ servicio, total, idx }) {
       </div>
       <div className="tv-ready__plate-wrap">
         <div className="tv-ready__plate-lbl">Chapa del vehículo</div>
-        <LicensePlate value={servicio.chapa} size="lg" />
+        <LicensePlate value={servicio.chapa} pais={servicio.pais_chapa} size="lg" />
       </div>
       {total > 1 && (
         <div className="tv-ready__pagination">

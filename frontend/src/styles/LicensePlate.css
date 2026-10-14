@@ -169,6 +169,15 @@
   background: #002776;
 }
 
+/* ============ TIPO ARGENTINA (Mercosur) ============ */
+.lp--ar { background: #fff; border: 2px solid #1f2a44; }
+.lp--ar .lp__header { background: #003399; color: #fff; padding: 4px 8px; }
+.lp--ar .lp__country { color: #fff; }
+.lp--ar .lp__value { color: #000; padding-top: 0.2em; padding-bottom: 0.28em; }
+.lp__flag--ar > span:nth-child(1),
+.lp__flag--ar > span:nth-child(3) { background: #74acdf; }
+.lp__flag--ar > span:nth-child(2) { background: #ffffff; }
+
 /* ============ TAMAÑOS ============ */
 .lp--sm {
   font-size: 14px;
@@ -194,7 +203,8 @@
 }
 .lp--lg.lp--red { border-width: 6px; }
 .lp--lg.lp--blue,
-.lp--lg.lp--br { border-width: 3px; }
+.lp--lg.lp--br,
+.lp--lg.lp--ar { border-width: 3px; }
 .lp--lg .lp__flag { width: 32px; height: 22px; border-radius: 2px; }
 .lp--lg .lp__seal { width: 26px; height: 26px; }
 .lp--lg .lp__seal-inner { width: 14px; height: 14px; }

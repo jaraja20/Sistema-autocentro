@@ -17,7 +17,7 @@ export const FRASE_FINAL = {
 const SAMPLE_RATE = 16000; // suficiente para voz y liviano para Firestore
 
 export function textoAnuncio(servicio) {
-  const brasil = esChapaBrasil(servicio.chapa);
+  const brasil = servicio.pais_chapa ? servicio.pais_chapa === 'BR' : esChapaBrasil(servicio.chapa);
   const idioma = brasil ? 'pt' : 'es';
   const partes = [
     `${brasil ? 'Senha' : 'Ticket'} número ${servicio.numero}.`,

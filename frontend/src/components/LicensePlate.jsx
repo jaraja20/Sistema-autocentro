@@ -41,8 +41,11 @@ function formatValor(txt) {
   return (txt || '').toUpperCase();
 }
 
-export default function LicensePlate({ value, size = 'md' }) {
-  const tipo = detectTipo(value);
+const PAISES = { br: 'BRASIL', ar: 'ARGENTINA' };
+
+export default function LicensePlate({ value, size = 'md', pais }) {
+  // pais (PY/BR/ARG) elegido en la orden tiene prioridad sobre la detección automática
+  const tipo = pais === 'BR' ? 'br' : pais === 'ARG' ? 'ar' : (pais === 'PY' && detectTipo(value) === 'br') ? 'blue' : detectTipo(value);
   const texto = formatValor(value);
 
   return (
@@ -52,7 +55,11 @@ export default function LicensePlate({ value, size = 'md' }) {
       aria-label={`Chapa ${texto}`}
     >
       <div className="lp__header">
-        {tipo === 'br' ? (
+        {tipo === 'ar' ? (
+          <span className="lp__flag lp__flag--ar" aria-hidden="true">
+            <span /><span /><span />
+          </span>
+        ) : tipo === 'br' ? (
           <span className="lp__flag lp__flag--br" aria-hidden="true">
             <span className="lp__br-diamond" />
             <span className="lp__br-circle" />
@@ -64,7 +71,7 @@ export default function LicensePlate({ value, size = 'md' }) {
             <span className="lp__flag-blue" />
           </span>
         )}
-        <span className="lp__country">{tipo === 'br' ? 'BRASIL' : 'PARAGUAY'}</span>
+        <span className="lp__country">{PAISES[tipo] || 'PARAGUAY'}</span>
         <span className="lp__seal" aria-hidden="true">
           <span className="lp__seal-inner" />
         </span>

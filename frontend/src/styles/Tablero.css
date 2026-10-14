@@ -1,0 +1,338 @@
+/* ============================================
+   TABLERO JEFE DE AUTOCENTRO (estilo tablero de tareas)
+   ============================================ */
+.tb { position: relative; }
+
+.tb-board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(260px, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+
+/* ---- Columnas ---- */
+.tb-col {
+  background: #f1f1f4;
+  border-radius: var(--r-lg);
+  padding: 14px;
+  min-height: 60vh;
+  border: 2px dashed transparent;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.tb-col.is-over {
+  border-color: var(--nasser-red);
+  background: #fbeef0;
+}
+
+.tb-col__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 4px 6px 12px;
+  margin-bottom: 10px;
+  border-bottom: 3px solid var(--cloud);
+}
+.tb-col--en_proceso .tb-col__head { border-bottom-color: var(--amber); }
+.tb-col--culminado .tb-col__head { border-bottom-color: var(--emerald); }
+.tb-col--entregado .tb-col__head { border-bottom-color: var(--steel); }
+
+.tb-col__head h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--ink);
+}
+.tb-col__head p {
+  margin: 2px 0 0;
+  font-size: 0.78rem;
+  color: var(--steel);
+}
+.tb-col__count {
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid var(--cloud);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.tb-col__list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.tb-empty {
+  padding: 24px 10px;
+  text-align: center;
+  color: var(--mist);
+  font-size: 0.85rem;
+}
+
+/* ---- Tarjetas ---- */
+.tb-card {
+  background: #fff;
+  border-radius: var(--r-md);
+  padding: 12px 14px;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-left: 4px solid var(--amber);
+  box-shadow: var(--shadow-soft);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.tb-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lift); }
+.tb-card:active { cursor: grabbing; }
+.tb-card--culminado { border-left-color: var(--emerald); }
+.tb-card--entregado { border-left-color: var(--mist); opacity: 0.85; }
+
+.tb-card__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.tb-card__num {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.15rem;
+  color: var(--nasser-red);
+}
+.tb-card__time {
+  font-size: 0.75rem;
+  color: var(--steel);
+}
+.tb-card__client {
+  font-weight: 700;
+  font-size: 0.98rem;
+  color: var(--ink);
+}
+.tb-card__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.tb-card__srv {
+  font-size: 0.82rem;
+  color: var(--slate);
+  background: #f4f4f7;
+  border-radius: 6px;
+  padding: 3px 8px;
+}
+.tb-card__foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.74rem;
+  color: var(--steel);
+}
+.tb-card__tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--amber-soft);
+  color: var(--amber);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.tb-card__tag--ok {
+  background: var(--emerald-soft);
+  color: var(--emerald);
+}
+
+/* ---- Aviso ---- */
+.tb-toast {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 60;
+  padding: 12px 18px;
+  border-radius: var(--r-md);
+  background: var(--ink);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: var(--shadow-lift);
+}
+
+/* ---- Modal detalle ---- */
+.tb-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(10, 10, 15, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.tb-modal__box {
+  width: min(680px, 100%);
+  max-height: 92vh;
+  overflow: auto;
+  background: #fff;
+  border-radius: var(--r-xl);
+  padding: 24px 26px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.tb-modal__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.tb-modal__head h2 {
+  margin: 6px 0 0;
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+}
+.tb-x {
+  border: none;
+  background: #f1f1f4;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.tb-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+.tb-badge--culminado { background: var(--emerald-soft); color: var(--emerald); }
+.tb-badge--entregado { background: #eee; color: var(--steel); }
+
+.tb-modal__grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px 18px;
+  padding: 14px;
+  background: var(--paper-warm);
+  border-radius: var(--r-md);
+}
+.tb-modal__grid label,
+.tb-modal__field label {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--steel);
+  margin-bottom: 4px;
+}
+.tb-modal__grid strong { font-size: 0.95rem; }
+
+.tb-modal__field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  border: 1.5px solid var(--cloud);
+  border-radius: var(--r-md);
+  padding: 12px 14px;
+  font: inherit;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+.tb-modal__field textarea:focus {
+  outline: none;
+  border-color: var(--nasser-red);
+}
+
+.tb-modal__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.tb-spacer { flex: 1; }
+.tb-btn {
+  border: none;
+  border-radius: var(--r-md);
+  padding: 11px 18px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.tb-btn:disabled { opacity: 0.45; cursor: default; }
+.tb-btn--ghost {
+  background: #fff;
+  border: 1.5px solid var(--cloud);
+  color: var(--ink);
+}
+.tb-btn--ready {
+  background: var(--emerald);
+  color: #fff;
+}
+.tb-btn--deliver {
+  background: var(--ink);
+  color: #fff;
+}
+
+@media (max-width: 1000px) {
+  .tb-board { grid-template-columns: 1fr; }
+  .tb-col { min-height: auto; }
+  .tb-modal__grid { grid-template-columns: 1fr 1fr; }
+}
+
+/* ---- Orden de servicio en el detalle ---- */
+.tb-modal__box--wide { width: min(980px, 100%); }
+.tb-modal__head h2 small { font-size: 0.9rem; font-weight: 600; color: var(--steel); }
+.tb-badge--tipo { margin-left: 6px; background: #eef1f7; color: #2c3e66; }
+.tb-modal__cols {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 18px;
+  align-items: start;
+}
+.tb-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 9px;
+  border: 1.5px solid var(--cloud);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 0.9rem;
+  background: #fff;
+}
+.tb-input:focus { outline: none; border-color: var(--nasser-red); }
+.tb-mini {
+  border: 1.5px solid var(--cloud);
+  background: #fff;
+  border-radius: 8px;
+  padding: 5px 10px;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.tb-obs { margin: 10px 0 0; font-size: 0.85rem; color: var(--slate); }
+.tb-card__truck {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #eef1f7;
+  color: #2c3e66;
+}
+@media (max-width: 1000px) {
+  .tb-modal__cols { grid-template-columns: 1fr; }
+}
+.tb-detalle { color: var(--steel); }
