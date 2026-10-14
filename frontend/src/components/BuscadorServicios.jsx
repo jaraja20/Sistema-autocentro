@@ -10,6 +10,8 @@ export default function BuscadorServicios({ catalogo, tipoOrden, items, onChange
   const [texto, setTexto] = useState('');
   const [abierto, setAbierto] = useState(false);
   const [activo, setActivo] = useState(0);
+  const [resaltado, setResaltado] = useState(null);
+  const inputRef = useRef(null);
   const ref = useRef(null);
 
   const resultados = useMemo(
@@ -20,6 +22,11 @@ export default function BuscadorServicios({ catalogo, tipoOrden, items, onChange
   const opciones = resultados;
 
   useEffect(() => { setActivo(0); }, [texto, tipoOrden]);
+  useEffect(() => {
+    if (resaltado === null) return;
+    const t = setTimeout(() => setResaltado(null), 1600);
+    return () => clearTimeout(t);
+  }, [resaltado, items]);
 
   useEffect(() => {
     const cerrar = (e) => { if (ref.current && !ref.current.contains(e.target)) setAbierto(false); };
@@ -38,6 +45,7 @@ export default function BuscadorServicios({ catalogo, tipoOrden, items, onChange
       }]);
       setTexto('');
       setAbierto(false);
+      setResaltado(items.length);
       setTimeout(() => {
         const inputs = document.querySelectorAll('.os-items__code-input');
         inputs[inputs.length - 1]?.focus();
@@ -48,11 +56,13 @@ export default function BuscadorServicios({ catalogo, tipoOrden, items, onChange
     const existe = items.find(i => (i.codigo || '') + '|' + i.descripcion === clave);
     if (existe) {
       onChange(items.map(i => (i === existe ? { ...i, cantidad: (Number(i.cantidad) || 1) + 1 } : i)));
+      setResaltado(items.indexOf(existe));
     } else {
       onChange([...items, { codigo: op.codigo || '', descripcion: op.nombre, cantidad: 1, servicio_tipo_id: op.id || '' }]);
+      setResaltado(items.length);
     }
     setTexto('');
-    setAbierto(true);
+    setAbierto(false);
   };
 
   const onKey = (e) => {
@@ -79,6 +89,8 @@ export default function BuscadorServicios({ catalogo, tipoOrden, items, onChange
           placeholder="Buscar por nombre o código (ej: 0699 o alineación)…"
           onChange={(e) => { setTexto(e.target.value); setAbierto(true); }}
           onFocus={() => setAbierto(true)}
+          onClick={() => setAbierto(true)}
+          ref={inputRef}
           onKeyDown={onKey}
           data-testid="input-buscar-servicio"
         />
@@ -111,7 +123,7 @@ export default function BuscadorServicios({ catalogo, tipoOrden, items, onChange
             <tr><td colSpan={4} className="os-items__empty">Todavía no agregaste servicios ni productos</td></tr>
           )}
           {items.map((it, i) => (
-            <tr key={i}>
+            <tr key={i} className={i === resaltado ? 'is-new' : ''}>
               <td className="os-items__code">
                 {it.codigo_manual ? (
                   <input

@@ -274,48 +274,13 @@ export default function Operador() {
             </div>
 
             <div className="op-fieldset">
-              <span className="op-fieldset__label">Orden</span>
-              <div className="op-row-2">
-                <div className="op-input-group">
-                  <label>N° Nota / Pedido</label>
-                  <input type="text" placeholder="Ej: 123456"
-                    value={formData.nota_pedido}
-                    onChange={(e) => setFormData({ ...formData, nota_pedido: e.target.value })}
-                    data-testid="input-nota-pedido" />
-                </div>
-                <div className="op-input-group">
-                  <label>Prisma (opcional)</label>
-                  <input type="text" placeholder="Prisma"
-                    value={formData.prisma}
-                    onChange={(e) => setFormData({ ...formData, prisma: e.target.value })} />
-                </div>
-              </div>
-            </div>
-
-            <div className="op-fieldset">
               <span className="op-fieldset__label">Cliente</span>
-              <div className="op-row-2">
-                <div className="op-input-group">
-                  <label>Nombre y apellido</label>
-                  <input type="text" placeholder="Ej: Juan García"
-                    value={formData.cliente}
-                    onChange={(e) => setFormData({ ...formData, cliente: e.target.value })}
-                    data-testid="input-cliente" />
-                </div>
-                <div className="op-input-group">
-                  <label>Teléfono</label>
-                  <input type="tel" placeholder="Ej: 0981 123 456"
-                    value={formData.telefono}
-                    onChange={(e) => setFormData({ ...formData, telefono: e.target.value })}
-                    data-testid="input-telefono" />
-                </div>
-              </div>
               <div className="op-input-group">
-                <label>Cédula (opcional)</label>
-                <input type="text" placeholder="Cédula"
-                  value={formData.cliente_cedula}
-                  onChange={(e) => setFormData({ ...formData, cliente_cedula: e.target.value })}
-                  data-testid="input-cliente-cedula" />
+                <label>Nombre y apellido</label>
+                <input type="text" placeholder="Ej: Juan García"
+                  value={formData.cliente}
+                  onChange={(e) => setFormData({ ...formData, cliente: e.target.value })}
+                  data-testid="input-cliente" />
               </div>
             </div>
 

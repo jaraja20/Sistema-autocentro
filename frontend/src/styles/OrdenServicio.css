@@ -269,3 +269,10 @@
   font-size: 0.82rem;
 }
 .os-items__detalle:focus { outline: none; border-color: var(--nasser-red); }
+
+/* Línea recién agregada: se ilumina un momento */
+.os-items tr.is-new td { animation: os-new 1.6s ease; }
+@keyframes os-new {
+  0%, 40% { background: #e6f6ee; }
+  100% { background: transparent; }
+}

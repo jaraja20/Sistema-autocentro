@@ -509,3 +509,17 @@
 }
 .ad-input select:focus { outline: none; border-color: var(--nasser-red); }
 @media (max-width: 1000px) { .ad-form--4 { grid-template-columns: 1fr; } }
+
+/* Servicios separados por tipo de orden */
+.ad-grupos { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.ad-grupo__head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding-bottom: 10px; margin-bottom: 10px; border-bottom: 2px solid var(--cloud);
+}
+.ad-grupo__head h3 { margin: 0; font-size: 1rem; }
+.ad-item__code {
+  min-width: 64px; padding: 6px 8px; border-radius: 8px; text-align: center;
+  font-family: var(--font-mono); font-weight: 700; font-size: 0.85rem;
+  background: #fdecef; color: var(--nasser-red);
+}
+@media (max-width: 1100px) { .ad-grupos { grid-template-columns: 1fr; } }

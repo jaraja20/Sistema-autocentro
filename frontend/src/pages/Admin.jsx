@@ -1,18 +1,21 @@
 import { useState, useEffect } from 'react';
 import { db } from '../firebase/config';
 import {
-  collection, addDoc, deleteDoc, doc, getDocs, query, where
+  collection, addDoc, deleteDoc, doc, getDocs
 } from 'firebase/firestore';
 import NasserBrand from '../components/NasserBrand';
 import TableroJefe from '../components/TableroJefe';
+import Estadisticas from '../components/Estadisticas';
 import { CATALOGO_ORDENES, TIPOS_ORDEN } from '../lib/catalogo';
 import '../styles/Admin.css';
+
+const faltantesCatalogo = (lista) => CATALOGO_ORDENES.filter(c => !lista.some(s =>
+  c.codigo ? String(s.codigo || '') === c.codigo : (!s.codigo && s.nombre?.toLowerCase() === c.nombre.toLowerCase())));
 
 export default function Admin() {
   const [activeTab, setActiveTab] = useState('tablero');
   const [serviciosTipos, setServiciosTipos] = useState([]);
   const [operadores, setOperadores] = useState([]);
-  const [estadisticas, setEstadisticas] = useState({ cantidad: 0, porServicio: {} });
 
   const [nuevoServicio, setNuevoServicio] = useState({ codigo: '', nombre: '', tipo: 'auto', descripcion: '' });
   const [nuevoOperador, setNuevoOperador] = useState({ nombre: '', cedula: '' });
@@ -20,14 +23,23 @@ export default function Admin() {
   useEffect(() => {
     cargarServicios();
     cargarOperadores();
-    cargarEstadisticas();
   }, []);
 
   const cargarServicios = async () => {
     try {
       const snap = await getDocs(collection(db, 'servicios_tipos'));
-      setServiciosTipos(snap.docs.map(d => ({ id: d.id, ...d.data() })));
-    } catch (e) { console.error(e); }
+      let lista = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      // Primera vez: cargar automáticamente los servicios de las órdenes en papel (con sus códigos)
+      const faltan = faltantesCatalogo(lista);
+      if (faltan.length && !lista.some(s => s.codigo)) {
+        for (const c of faltan) {
+          await addDoc(collection(db, 'servicios_tipos'), { ...c, descripcion: '', activo: true, timestamp: new Date() });
+        }
+        const snap2 = await getDocs(collection(db, 'servicios_tipos'));
+        lista = snap2.docs.map(d => ({ id: d.id, ...d.data() }));
+      }
+      setServiciosTipos(lista);
+    } catch (e) { console.error('Error cargando servicios:', e); }
   };
 
   const cargarOperadores = async () => {
@@ -35,30 +47,6 @@ export default function Admin() {
       const snap = await getDocs(collection(db, 'operadores'));
       setOperadores(snap.docs.map(d => ({ id: d.id, ...d.data() })));
     } catch (e) { console.error(e); }
-  };
-
-  const cargarEstadisticas = async () => {
-    try {
-      const ahora = new Date();
-      const primeroDelMes = new Date(ahora.getFullYear(), ahora.getMonth(), 1);
-      // Consulta con un solo where para evitar requerir índice compuesto en Firestore;
-      // filtramos por rango de fecha en cliente.
-      const q = query(collection(db, 'servicios'), where('estado', '==', 'entregado'));
-      const snap = await getDocs(q);
-      const porServicio = {};
-      let cantidad = 0;
-      snap.forEach(d => {
-        const data = d.data();
-        const ts = data.timestamp_inicio?.toDate
-          ? data.timestamp_inicio.toDate()
-          : (data.timestamp_inicio instanceof Date ? data.timestamp_inicio : null);
-        if (!ts || ts < primeroDelMes) return;
-        cantidad++;
-        const nombre = data.servicio_nombre || 'Sin especificar';
-        porServicio[nombre] = (porServicio[nombre] || 0) + 1;
-      });
-      setEstadisticas({ cantidad, porServicio });
-    } catch (e) { console.error('Error cargando estadísticas:', e); }
   };
 
   const agregarServicio = async (e) => {
@@ -84,9 +72,7 @@ export default function Admin() {
 
   // Carga los servicios de las órdenes en papel (con sus códigos) que todavía no estén
   const importarCatalogo = async () => {
-    const existe = (c) => serviciosTipos.some(s =>
-      c.codigo ? String(s.codigo || '') === c.codigo : (!s.codigo && s.nombre?.toLowerCase() === c.nombre.toLowerCase()));
-    const faltan = CATALOGO_ORDENES.filter(c => !existe(c));
+    const faltan = faltantesCatalogo(serviciosTipos);
     if (!faltan.length) { alert('El catálogo de las órdenes ya está cargado'); return; }
     if (!confirm(`Se van a agregar ${faltan.length} servicios con sus códigos. ¿Continuar?`)) return;
     try {
@@ -126,7 +112,6 @@ export default function Admin() {
     catch (e) { console.error(e); }
   };
 
-  const porServicioEntries = Object.entries(estadisticas.porServicio).sort((a, b) => b[1] - a[1]);
   const mesActual = new Date().toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
 
   const tabs = [
@@ -256,24 +241,39 @@ export default function Admin() {
               {serviciosTipos.length === 0 ? (
                 <div className="ad-empty">Aún no hay servicios registrados</div>
               ) : (
-                <ul className="ad-list">
-                  {[...serviciosTipos]
-                    .sort((a, b) => (a.tipo || '').localeCompare(b.tipo || '') || String(a.codigo || '~').localeCompare(String(b.codigo || '~')))
-                    .map(s => (
-                    <li key={s.id} className="ad-item" data-testid={`servicio-${s.id}`}>
-                      <div className="ad-item__avatar" style={{ width: 'auto', minWidth: 54, padding: '0 8px', fontFamily: 'var(--font-mono)', fontSize: '0.85rem' }}>
-                        {s.codigo || '—'}
+                <div className="ad-grupos">
+                  {[['auto', 'Autocentro (autos y camionetas)'], ['camion', 'Centro de camiones']].map(([tipo, titulo]) => {
+                    const lista = serviciosTipos
+                      .filter(s => s.tipo === tipo || !s.tipo || s.tipo === 'ambos')
+                      .sort((a, b) => (a.codigo ? 0 : 1) - (b.codigo ? 0 : 1) || String(a.codigo || '').localeCompare(String(b.codigo || '')) || a.nombre.localeCompare(b.nombre));
+                    return (
+                      <div key={tipo} className="ad-grupo">
+                        <div className="ad-grupo__head">
+                          <h3>{titulo}</h3>
+                          <span className="ad-count">{lista.length}</span>
+                        </div>
+                        <ul className="ad-list">
+                          {lista.map(s => (
+                            <li key={s.id} className="ad-item" data-testid={`servicio-${tipo}-${s.id}`}>
+                              <div className="ad-item__code">{s.codigo || 'manual'}</div>
+                              <div className="ad-item__body">
+                                <strong>{s.nombre}</strong>
+                                <span>
+                                  {(!s.tipo || s.tipo === 'ambos') ? 'En ambas órdenes' : TIPOS_ORDEN[s.tipo]}
+                                  {!s.codigo ? ' · el código se carga al vender' : ''}
+                                  {s.descripcion ? ` · ${s.descripcion}` : ''}
+                                </span>
+                              </div>
+                              <button type="button" className="ad-btn-del" onClick={() => eliminarServicio(s.id)}>
+                                Eliminar
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
                       </div>
-                      <div className="ad-item__body">
-                        <strong>{s.nombre}</strong>
-                        <span>{TIPOS_ORDEN[s.tipo] || 'Ambas órdenes'}{s.descripcion ? ` · ${s.descripcion}` : ''}</span>
-                      </div>
-                      <button type="button" className="ad-btn-del" onClick={() => eliminarServicio(s.id)} data-testid={`btn-del-servicio-${s.id}`}>
-                        Eliminar
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+                    );
+                  })}
+                </div>
               )}
             </div>
           </section>
@@ -337,56 +337,7 @@ export default function Admin() {
           </section>
         )}
 
-        {activeTab === 'estadisticas' && (
-          <section className="ad-section ad-section--stats" data-testid="section-estadisticas">
-            <div className="ad-stats-grid">
-              <div className="ad-stat ad-stat--red">
-                <div className="ad-stat__label">Servicios entregados</div>
-                <div className="ad-stat__value" data-testid="stat-cantidad">{estadisticas.cantidad}</div>
-                <div className="ad-stat__foot">Mes en curso</div>
-              </div>
-              <div className="ad-stat ad-stat--dark">
-                <div className="ad-stat__label">Tipos de servicio</div>
-                <div className="ad-stat__value" data-testid="stat-tipos">{porServicioEntries.length}</div>
-                <div className="ad-stat__foot">Diferentes en el mes</div>
-              </div>
-            </div>
-
-            {porServicioEntries.length > 0 && (
-              <div className="ad-card">
-                <div className="ad-card__head">
-                  <h2>Servicios más realizados</h2>
-                  <span className="ad-count">{porServicioEntries.length}</span>
-                </div>
-                <ul className="ad-breakdown">
-                  {porServicioEntries.map(([nombre, cant]) => {
-                    const pct = Math.round((cant / estadisticas.cantidad) * 100);
-                    return (
-                      <li key={nombre} className="ad-breakdown__item" data-testid={`bd-${nombre}`}>
-                        <div className="ad-breakdown__head">
-                          <strong>{nombre}</strong>
-                          <span>
-                            <b>{cant}</b> · {pct}%
-                          </span>
-                        </div>
-                        <div className="ad-breakdown__bar">
-                          <div className="ad-breakdown__bar-fill" style={{ width: `${pct}%` }} />
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            )}
-
-            <button className="ad-btn ad-btn--ghost" onClick={cargarEstadisticas} data-testid="btn-refrescar">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M21 12a9 9 0 1 1-6.219-8.56"/><path d="M21 3v6h-6"/>
-              </svg>
-              Refrescar datos
-            </button>
-          </section>
-        )}
+        {activeTab === 'estadisticas' && <Estadisticas />}
       </main>
     </div>
   );
