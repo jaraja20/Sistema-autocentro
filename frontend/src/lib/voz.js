@@ -7,7 +7,8 @@ import { db } from '../firebase/config';
 import { doc, setDoc, deleteDoc } from 'firebase/firestore';
 import { esChapaBrasil } from '../components/LicensePlate';
 
-export const VOZ_PIPER = { es: 'es_MX-ald-medium', pt: 'pt_BR-faber-medium' };
+// es_MX-claude-high: voz latina de mejor calidad (la 'ald-medium' sonaba entrecortada)
+export const VOZ_PIPER = { es: 'es_MX-claude-high', pt: 'pt_BR-faber-medium' };
 
 export const FRASE_FINAL = {
   es: 'Su vehículo está listo, puede pasar a retirarlo.',
