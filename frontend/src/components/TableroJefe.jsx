@@ -18,6 +18,7 @@ import { generarYGuardarAnuncio, borrarAnuncio, precargarVoz } from '../lib/voz'
 import '../styles/Tablero.css';
 
 const COLUMNAS = [
+  { id: 'pendiente', titulo: 'Esperando abono', desc: 'Falta el pago en caja' },
   { id: 'en_proceso', titulo: 'En proceso', desc: 'Vehículos en el taller' },
   { id: 'culminado', titulo: 'Listo para retirar', desc: 'Se anuncia en la TV' },
   { id: 'entregado', titulo: 'Entregado hoy', desc: 'Ya retirados' },
@@ -45,7 +46,7 @@ export default function TableroJefe() {
 
   // En proceso + listos
   useEffect(() => {
-    const q = query(collection(db, 'servicios'), where('estado', 'in', ['en_proceso', 'culminado']));
+    const q = query(collection(db, 'servicios'), where('estado', 'in', ['pendiente', 'en_proceso', 'culminado']));
     return onSnapshot(q, (snap) => setActivos(snap.docs.map(d => ({ id: d.id, ...d.data() }))),
       (e) => console.error('Tablero (activos):', e));
   }, []);
@@ -75,6 +76,7 @@ export default function TableroJefe() {
   const porColumna = useMemo(() => {
     const ordenar = (lista, campo) => [...lista].sort((a, b) => (aFecha(a[campo]) || 0) - (aFecha(b[campo]) || 0));
     return {
+      pendiente: ordenar(activos.filter(s => s.estado === 'pendiente'), 'timestamp_inicio'),
       en_proceso: ordenar(activos.filter(s => s.estado === 'en_proceso'), 'timestamp_inicio'),
       culminado: ordenar(activos.filter(s => s.estado === 'culminado'), 'timestamp_culminado'),
       entregado: ordenar(entregados, 'timestamp_entregado').reverse(),
@@ -84,6 +86,11 @@ export default function TableroJefe() {
   // ---------- Cambios de estado ----------
   const mover = async (servicio, destino, extra = {}) => {
     if (!servicio || servicio.estado === destino) return;
+    // No se puede iniciar el trabajo (pendiente → en proceso) si no está abonado
+    if (destino === 'en_proceso' && servicio.estado === 'pendiente' && !servicio.abonado) {
+      alert(`El ticket #${servicio.numero} todavía no está abonado.\nVentas o caja deben marcarlo como abonado antes de iniciar el trabajo.`);
+      return;
+    }
     const ref = doc(db, 'servicios', servicio.id);
     try {
       if (destino === 'culminado') {
@@ -96,14 +103,26 @@ export default function TableroJefe() {
         borrarAnuncio(servicio.id);
         mostrarAviso(`Ticket #${servicio.numero} entregado`);
       } else if (destino === 'en_proceso') {
-        await updateDoc(ref, { ...extra, estado: 'en_proceso' });
+        await updateDoc(ref, { ...extra, estado: 'en_proceso', timestamp_inicio_servicio: servicio.timestamp_inicio_servicio || new Date() });
         borrarAnuncio(servicio.id);
-        mostrarAviso(`Ticket #${servicio.numero} volvió a "En proceso"`);
+        mostrarAviso(`Ticket #${servicio.numero}: trabajo iniciado`);
+      } else if (destino === 'pendiente') {
+        await updateDoc(ref, { ...extra, estado: 'pendiente' });
+        borrarAnuncio(servicio.id);
+        mostrarAviso(`Ticket #${servicio.numero} volvió a "Esperando abono"`);
       }
     } catch (e) {
       console.error(e);
       alert('No se pudo actualizar el servicio');
     }
+  };
+
+  // Marca/desmarca el abono desde el tablero del jefe
+  const toggleAbonado = async (servicio) => {
+    try {
+      await updateDoc(doc(db, 'servicios', servicio.id), { abonado: !servicio.abonado });
+      mostrarAviso(!servicio.abonado ? `Ticket #${servicio.numero} marcado como abonado` : `Ticket #${servicio.numero}: abono quitado`);
+    } catch (e) { console.error(e); alert('No se pudo actualizar el abono'); }
   };
 
   const guardarDetalle = async (servicio, campos) => {
@@ -168,12 +187,38 @@ export default function TableroJefe() {
                     {s.tipo_orden === 'camion' && <span className="tb-card__truck">Camión</span>}
                     <span className="tb-card__srv">{s.servicio_nombre}</span>
                   </div>
+                  {s.nota_pedido && <div className="tb-card__nota">Nota de pedido N° {s.nota_pedido}</div>}
                   <div className="tb-card__foot">
                     <span className="tb-card__seller">Vendedor: {s.operador_nombre || '—'}</span>
                     {s.proceso_realizado
                       ? <span className="tb-card__tag tb-card__tag--ok">Proceso cargado</span>
                       : s.estado !== 'entregado' && <span className="tb-card__tag">Sin detalle</span>}
                   </div>
+                  {s.estado !== 'entregado' && (
+                    <div className="tb-card__abono" onClick={(e) => e.stopPropagation()}>
+                      <button
+                        type="button"
+                        className={`tb-abono ${s.abonado ? 'tb-abono--ok' : 'tb-abono--falta'}`}
+                        onClick={() => toggleAbonado(s)}
+                        data-testid={`tb-abono-${s.numero}`}
+                        title={s.abonado ? 'Abonado — tocar para desmarcar' : 'Marcar como abonado'}
+                      >
+                        {s.abonado ? '✓ Abonado' : 'Falta abono'}
+                      </button>
+                      {s.estado === 'pendiente' && (
+                        <button
+                          type="button"
+                          className="tb-iniciar"
+                          disabled={!s.abonado}
+                          onClick={() => mover(s, 'en_proceso')}
+                          data-testid={`tb-iniciar-${s.numero}`}
+                          title={s.abonado ? 'Iniciar el trabajo' : 'Necesita estar abonado'}
+                        >
+                          Iniciar trabajo →
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </article>
               ))}
             </div>
@@ -186,6 +231,7 @@ export default function TableroJefe() {
           servicio={[...activos, ...entregados].find(s => s.id === seleccionado.id) || seleccionado}
           onClose={() => setSeleccionado(null)}
           onGuardar={guardarDetalle}
+          onToggleAbonado={toggleAbonado}
           onMover={async (srv, destino, extra) => { await mover(srv, destino, extra); setSeleccionado(null); }}
         />
       )}
@@ -195,28 +241,54 @@ export default function TableroJefe() {
 
 const RETIRADA_VACIA = { cantidad: 1, medida: '', aro: '', marca: '', lleva: '' };
 
-function DetalleServicio({ servicio, onClose, onGuardar, onMover }) {
+function DetalleServicio({ servicio, onClose, onGuardar, onMover, onToggleAbonado }) {
   const [proceso, setProceso] = useState(servicio.proceso_realizado || '');
   const [mecanico, setMecanico] = useState(servicio.mecanico || '');
   const [ruedas, setRuedas] = useState(servicio.ruedas || []);
   const [retiradas, setRetiradas] = useState(servicio.cubiertas_retiradas || []);
+  // Datos de la orden (editables para corregir errores de carga)
+  const [cliente, setCliente] = useState(servicio.cliente || '');
+  const [telefono, setTelefono] = useState(servicio.telefono || '');
+  const [chapa, setChapa] = useState(servicio.chapa || '');
+  const [paisChapa, setPaisChapa] = useState(servicio.pais_chapa || 'PY');
+  const [modelo, setModelo] = useState(servicio.modelo_vehiculo || '');
+  const [km, setKm] = useState(servicio.km || '');
+  const [notaPedido, setNotaPedido] = useState(servicio.nota_pedido || '');
+  const [observaciones, setObservaciones] = useState(servicio.observaciones || '');
   const inicio = aFecha(servicio.timestamp_inicio);
   const inicioServ = aFecha(servicio.timestamp_inicio_servicio);
   const termino = aFecha(servicio.timestamp_culminado);
   const tipoOrden = servicio.tipo_orden || 'auto';
   const items = Array.isArray(servicio.items) ? servicio.items : [];
+  const editable = servicio.estado !== 'entregado';
 
   const campos = () => ({
     proceso_realizado: proceso,
     mecanico,
     ruedas,
     cubiertas_retiradas: retiradas.filter(r => r.medida || r.marca || r.aro),
+    cliente,
+    telefono,
+    chapa: chapa.toUpperCase(),
+    pais_chapa: paisChapa,
+    modelo_vehiculo: modelo,
+    km,
+    nota_pedido: notaPedido,
+    observaciones,
   });
   const original = JSON.stringify({
     proceso_realizado: servicio.proceso_realizado || '',
     mecanico: servicio.mecanico || '',
     ruedas: servicio.ruedas || [],
     cubiertas_retiradas: servicio.cubiertas_retiradas || [],
+    cliente: servicio.cliente || '',
+    telefono: servicio.telefono || '',
+    chapa: servicio.chapa || '',
+    pais_chapa: servicio.pais_chapa || 'PY',
+    modelo_vehiculo: servicio.modelo_vehiculo || '',
+    km: servicio.km || '',
+    nota_pedido: servicio.nota_pedido || '',
+    observaciones: servicio.observaciones || '',
   });
   const cambiado = JSON.stringify(campos()) !== original;
 
@@ -236,19 +308,60 @@ function DetalleServicio({ servicio, onClose, onGuardar, onMover }) {
         <header className="tb-modal__head">
           <div>
             <span className={`tb-badge tb-badge--${servicio.estado}`}>
-              {servicio.estado === 'en_proceso' ? 'En proceso' : servicio.estado === 'culminado' ? 'Listo para retirar' : 'Entregado'}
+              {servicio.estado === 'pendiente' ? 'Esperando abono'
+                : servicio.estado === 'en_proceso' ? 'En proceso'
+                : servicio.estado === 'culminado' ? 'Listo para retirar' : 'Entregado'}
             </span>
             <span className="tb-badge tb-badge--tipo">{tipoOrden === 'camion' ? 'Centro de camiones' : 'Autocentro'}</span>
-            <h2>Ticket #{servicio.numero}{servicio.nota_pedido ? <small> · Nota/Pedido {servicio.nota_pedido}</small> : null}</h2>
+            {servicio.estado !== 'entregado' && (
+              <span className={`tb-badge ${servicio.abonado ? 'tb-badge--abonado' : 'tb-badge--falta'}`}>
+                {servicio.abonado ? '✓ Abonado' : 'Falta abono'}
+              </span>
+            )}
+            <h2>Ticket #{servicio.numero}{notaPedido ? <small> · Nota de pedido N° {notaPedido}</small> : null}</h2>
           </div>
           <button className="tb-x" onClick={onClose} aria-label="Cerrar">×</button>
         </header>
 
         <div className="tb-modal__grid">
-          <div><label>Cliente</label><strong>{servicio.cliente}</strong></div>
-          <div><label>Teléfono</label><strong>{servicio.telefono || '—'}</strong></div>
-          <div><label>Chapa</label><LicensePlate value={servicio.chapa} pais={servicio.pais_chapa} size="sm" /></div>
-          <div><label>Vehículo</label><strong>{servicio.modelo_vehiculo || '—'}{servicio.km ? ` · ${servicio.km} km` : ''}</strong></div>
+          <div>
+            <label htmlFor="tb-cliente">Cliente</label>
+            {editable
+              ? <input id="tb-cliente" className="tb-input" value={cliente} onChange={(e) => setCliente(e.target.value)} placeholder="Nombre del cliente" />
+              : <strong>{servicio.cliente}</strong>}
+          </div>
+          <div>
+            <label htmlFor="tb-tel">Teléfono</label>
+            {editable
+              ? <input id="tb-tel" className="tb-input" value={telefono} onChange={(e) => setTelefono(e.target.value)} placeholder="Opcional" />
+              : <strong>{servicio.telefono || '—'}</strong>}
+          </div>
+          <div>
+            <label htmlFor="tb-chapa">Chapa</label>
+            {editable ? (
+              <div className="tb-chapa-edit">
+                <input id="tb-chapa" className="tb-input tb-input--plate" value={chapa} onChange={(e) => setChapa(e.target.value.toUpperCase())} placeholder="ABCD 123" />
+                <select className="tb-input tb-input--pais" value={paisChapa} onChange={(e) => setPaisChapa(e.target.value)}>
+                  <option value="PY">PY</option><option value="BR">BR</option><option value="ARG">ARG</option>
+                </select>
+              </div>
+            ) : <LicensePlate value={servicio.chapa} pais={servicio.pais_chapa} size="sm" />}
+          </div>
+          <div>
+            <label htmlFor="tb-nota">Nota de pedido N°</label>
+            {editable
+              ? <input id="tb-nota" className="tb-input" inputMode="numeric" value={notaPedido} onChange={(e) => setNotaPedido(e.target.value)} placeholder="—" />
+              : <strong>{servicio.nota_pedido || '—'}</strong>}
+          </div>
+          <div className="tb-modal__grid-wide">
+            <label htmlFor="tb-modelo">Vehículo</label>
+            {editable ? (
+              <div className="tb-veh-edit">
+                <input id="tb-modelo" className="tb-input" value={modelo} onChange={(e) => setModelo(e.target.value)} placeholder="Modelo" />
+                {tipoOrden === 'camion' && <input className="tb-input tb-input--km" inputMode="numeric" value={km} onChange={(e) => setKm(e.target.value)} placeholder="Km" />}
+              </div>
+            ) : <strong>{servicio.modelo_vehiculo || '—'}{servicio.km ? ` · ${servicio.km} km` : ''}</strong>}
+          </div>
           <div><label>Vendedor</label><strong>{servicio.operador_nombre || '—'}</strong></div>
           <div><label>Hora de venta</label><strong>{inicio ? inicio.toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' }) : '—'}</strong></div>
           <div>
@@ -277,7 +390,9 @@ function DetalleServicio({ servicio, onClose, onGuardar, onMover }) {
                 </tbody>
               </table>
             ) : <strong>{servicio.servicio_nombre || '—'}</strong>}
-            {servicio.observaciones && <p className="tb-obs"><b>Obs. del vendedor:</b> {servicio.observaciones}</p>}
+            {editable
+              ? <div className="tb-obs-edit"><label htmlFor="tb-obs">Obs. del vendedor</label><input id="tb-obs" className="tb-input" value={observaciones} onChange={(e) => setObservaciones(e.target.value)} placeholder="Observaciones" /></div>
+              : servicio.observaciones && <p className="tb-obs"><b>Obs. del vendedor:</b> {servicio.observaciones}</p>}
           </div>
           <div className="tb-modal__field">
             <label>Ruedas a trabajar {ruedas.length ? `(${nombresRuedas(tipoOrden, ruedas).length})` : ''}</label>
@@ -329,10 +444,35 @@ function DetalleServicio({ servicio, onClose, onGuardar, onMover }) {
               Volver a en proceso
             </button>
           )}
+          {servicio.estado === 'en_proceso' && (
+            <button className="tb-btn tb-btn--ghost" onClick={() => onMover(servicio, 'pendiente', campos())}>
+              Volver a esperando abono
+            </button>
+          )}
+          {servicio.estado !== 'entregado' && (
+            <button
+              className={`tb-btn ${servicio.abonado ? 'tb-btn--ghost' : 'tb-btn--abono'}`}
+              onClick={() => onToggleAbonado(servicio)}
+              data-testid="tb-btn-abono"
+            >
+              {servicio.abonado ? 'Quitar abono' : 'Marcar abonado'}
+            </button>
+          )}
           <span className="tb-spacer" />
           <button className="tb-btn tb-btn--ghost" disabled={!cambiado} onClick={() => onGuardar(servicio, campos())}>
-            Guardar detalle
+            Guardar cambios
           </button>
+          {servicio.estado === 'pendiente' && (
+            <button
+              className="tb-btn tb-btn--ready"
+              disabled={!servicio.abonado}
+              onClick={() => onMover(servicio, 'en_proceso', campos())}
+              data-testid="tb-btn-iniciar"
+              title={servicio.abonado ? 'Iniciar el trabajo' : 'Necesita estar abonado'}
+            >
+              Iniciar trabajo
+            </button>
+          )}
           {servicio.estado === 'en_proceso' && (
             <button className="tb-btn tb-btn--ready" onClick={marcarListo} data-testid="tb-btn-listo">
               Marcar como listo

@@ -132,14 +132,14 @@ body.tv-active #root {
 }
 
 .tv-header__logo {
-  height: 84px;
-  width: 84px;
+  height: 96px;
+  width: auto;
+  max-width: 420px;
   background: #fff;
-  border-radius: 14px;
-  padding: 6px;
+  border-radius: 18px;
+  padding: 14px 24px;
   object-fit: contain;
-  border: 1px solid rgba(0, 0, 0, 0.06);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
 }
 
 .tv-header__title {
@@ -312,6 +312,33 @@ body.tv-active #root {
   font-weight: 700;
   letter-spacing: 1px;
 }
+
+/* Marcas estáticas en el IdleView (sin rotación) */
+.tv-idle__brands {
+  margin-top: 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 26px;
+}
+.tv-idle__brands-lbl {
+  color: var(--nasser-red);
+  font-size: 0.8rem;
+  letter-spacing: 5px;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+.tv-idle__brands-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 64px;
+  flex-wrap: wrap;
+}
+.tv-idle__brands-row .tv-brand-img { height: 72px; max-width: 320px; }
+.tv-idle__brands-row .tv-brand-img--firestone { height: 120px; }
+.tv-idle__brands-row .tv-brand-img--toyo { height: 60px; }
+.tv-idle__brands-row .tv-brand-img--durable { height: 92px; }
 
 /* ===== READY (ticket) ===== */
 .tv-ready {
@@ -703,28 +730,31 @@ body.tv-active #root {
    MARCAS ESTÁTICAS EN EL PIE (solo logos, fondo blanco)
    ============================================ */
 .tv-footer {
-  gap: 32px;
-  padding: 20px 56px;
+  gap: 36px;
+  padding: 18px 64px 10px;
   background: #ffffff;
+  border-top: none;      /* sin la línea roja de arriba */
+  margin-bottom: 30px;   /* el footer sube un poco respecto al borde inferior */
 }
+.tv-footer::before { display: none; }   /* quita la línea decorativa superior */
 .tv-footer__label { line-height: 1.5; }
 .tv-footer__brands {
   flex: 1;
   display: flex;
   align-items: center;
   justify-content: space-evenly;
-  gap: 40px;
-  height: 76px;
+  gap: 44px;
+  height: 82px;
 }
 .tv-brand-img {
   display: block;
-  height: 46px;
+  height: 50px;
   max-width: 300px;
   object-fit: contain;
 }
-.tv-brand-img--firestone { height: 76px; }
-.tv-brand-img--toyo { height: 38px; }
-.tv-brand-img--durable { height: 58px; }
+.tv-brand-img--firestone { height: 82px; }
+.tv-brand-img--toyo { height: 42px; }
+.tv-brand-img--durable { height: 62px; }
 
 /* ============================================
    PANEL LATERAL DERECHO: EN PROCESO

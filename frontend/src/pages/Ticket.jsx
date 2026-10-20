@@ -47,7 +47,7 @@ export default function Ticket({ servicio, onClose }) {
           </div>
           {(servicio.nota_pedido || servicio.prisma) && (
             <div className="tk-row-inline">
-              <span>{servicio.nota_pedido ? `Nota/Pedido: ${servicio.nota_pedido}` : ''}</span>
+              <span>{servicio.nota_pedido ? `Nota de pedido N° ${servicio.nota_pedido}` : ''}</span>
               <span>{servicio.prisma ? `Prisma: ${servicio.prisma}` : ''}</span>
             </div>
           )}

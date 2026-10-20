@@ -1,7 +1,6 @@
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { db } from '../firebase/config';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
-import { PROVIDERS } from '../components/ProviderStrip';
 import LicensePlate from '../components/LicensePlate';
 import { textoAnuncio } from '../lib/voz';
 import '../styles/Pantalla.css';
@@ -48,7 +47,6 @@ export default function Pantalla() {
   const [servicios, setServicios] = useState([]);
   const [enProceso, setEnProceso] = useState([]);
   const [hora, setHora] = useState(new Date());
-  const [providerIdx, setProviderIdx] = useState(0);
   const [displayIdx, setDisplayIdx] = useState(0);
   const [fullscreen, setFullscreen] = useState(false);
   const [audioBloqueado, setAudioBloqueado] = useState(true);
@@ -376,16 +374,10 @@ export default function Pantalla() {
     return () => clearInterval(t);
   }, [servicios.length]);
 
-  useEffect(() => {
-    const t = setInterval(() => setProviderIdx(i => (i + 1) % PROVIDERS.length), 3500);
-    return () => clearInterval(t);
-  }, []);
-
   const total = servicios.length;
   const idx = total ? displayIdx % total : 0;
   const activo = servicios[idx];
   const siguientes = total > 1 ? [...servicios.slice(idx + 1), ...servicios.slice(0, idx)] : [];
-  const proveedor = LOGOS_TV[providerIdx % LOGOS_TV.length]; // logos PNG sin fondo
   const horaTxt = hora.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
   const fechaTxt = hora.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
 
@@ -428,11 +420,8 @@ export default function Pantalla() {
       <div className="tv-stage" style={{ '--tv-scale': escala }}>
       <header className="tv-header">
         <div className="tv-header__brand">
-          <img src="/logos/nasser.png" alt="Nasser" className="tv-header__logo" />
-          <div>
-            <div className="tv-header__title">NASSER CUBIERTAS</div>
-            <div className="tv-header__sub">Autocentro · Servicios en tiempo real</div>
-          </div>
+          <img src="/logos/nasser-wordmark.png" alt="Nasser Cubiertas" className="tv-header__logo" />
+          <div className="tv-header__sub">Autocentro · Servicios en tiempo real</div>
         </div>
         <div className="tv-header__clock">
           <span className="tv-header__hour">{horaTxt}</span>
@@ -442,7 +431,7 @@ export default function Pantalla() {
 
       <main className={`tv-main${siguientes.length ? ' tv-main--queue' : ''}`}>
         {total === 0 ? (
-          <IdleView proveedor={proveedor} />
+          <IdleView />
         ) : (
           <ReadyView servicio={activo} total={total} idx={idx} />
         )}
@@ -463,7 +452,7 @@ export default function Pantalla() {
   );
 }
 
-function IdleView({ proveedor }) {
+function IdleView() {
   return (
     <div className="tv-idle" data-testid="pantalla-idle">
       <div className="tv-idle__pulse" />
@@ -471,12 +460,13 @@ function IdleView({ proveedor }) {
         <div className="tv-idle__eyebrow">EN ESPERA</div>
         <h1 className="tv-idle__title">Autocentro Nasser</h1>
         <p className="tv-idle__sub">Pronto anunciaremos los vehículos listos para retirar.</p>
-        <div className="tv-idle__provider" key={proveedor.name}>
-          <div className="tv-idle__provider-lbl">Trabajamos con las mejores marcas</div>
-          <div className="tv-idle__provider-card">
-            <img src={proveedor.src} alt={proveedor.name} />
+        <div className="tv-idle__brands">
+          <div className="tv-idle__brands-lbl">Trabajamos con las mejores marcas</div>
+          <div className="tv-idle__brands-row">
+            {LOGOS_TV.map((l) => (
+              <img key={l.id} src={l.src} alt={l.name} className={`tv-brand-img tv-brand-img--${l.id}`} />
+            ))}
           </div>
-          <div className="tv-idle__provider-name">{proveedor.name}</div>
         </div>
       </div>
     </div>

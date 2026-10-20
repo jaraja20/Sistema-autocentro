@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { db } from '../firebase/config';
-import { collection, addDoc, getDocs, query, where, onSnapshot } from 'firebase/firestore';
+import { collection, addDoc, getDocs, query, where, onSnapshot, doc, updateDoc } from 'firebase/firestore';
 import Ticket from './Ticket';
 import NasserBrand from '../components/NasserBrand';
 import LicensePlate, { esChapaBrasil } from '../components/LicensePlate';
@@ -17,6 +17,7 @@ export default function Operador() {
   const [mostrarTicket, setMostrarTicket] = useState(false);
   const [ticketActual, setTicketActual] = useState(null);
   const [historialTickets, setHistorialTickets] = useState([]);
+  const [editandoId, setEditandoId] = useState(null);
 
   const FORM_VACIO = {
     operador_id: '', operador_nombre: '', operador_cedula: '',
@@ -128,29 +129,45 @@ export default function Operador() {
       alert(`Falta el código de: ${sinCodigo.map(it => it.descripcion).join(', ')}.\nVerificalo en el sistema y cargalo antes de generar el ticket.`);
       return;
     }
+    // Datos editables de la orden (comunes a crear y editar)
+    const datosOrden = {
+      operador_id: formData.operador_id,
+      operador_nombre: formData.operador_nombre,
+      operador_cedula: formData.operador_cedula,
+      cliente: formData.cliente,
+      cliente_cedula: formData.cliente_cedula,
+      chapa: formData.chapa,
+      pais_chapa: formData.pais_chapa,
+      tipo_orden: formData.tipo_orden,
+      nota_pedido: formData.nota_pedido,
+      prisma: formData.prisma,
+      telefono: formData.telefono,
+      modelo_vehiculo: formData.modelo_vehiculo,
+      tipo_vehiculo: formData.tipo_orden === 'auto' ? formData.tipo_vehiculo : 'camion',
+      km: formData.tipo_orden === 'camion' ? formData.km : '',
+      items,
+      ruedas,
+      observaciones: formData.observaciones,
+      servicio_tipo_id: items[0]?.servicio_tipo_id || '',
+      servicio_nombre: resumenItems(items),
+    };
+
     try {
+      // ---- EDICIÓN de una orden ya generada ----
+      if (editandoId) {
+        await updateDoc(doc(db, 'servicios', editandoId), datosOrden);
+        setEditandoId(null);
+        limpiarFormulario();
+        alert('Orden actualizada correctamente');
+        return;
+      }
+
+      // ---- NUEVA orden: nace "pendiente" (esperando abono de caja) ----
       const servicioData = {
         numero,
-        operador_id: formData.operador_id,
-        operador_nombre: formData.operador_nombre,
-        operador_cedula: formData.operador_cedula,
-        cliente: formData.cliente,
-        cliente_cedula: formData.cliente_cedula,
-        chapa: formData.chapa,
-        pais_chapa: formData.pais_chapa,
-        tipo_orden: formData.tipo_orden,
-        nota_pedido: formData.nota_pedido,
-        prisma: formData.prisma,
-        telefono: formData.telefono,
-        modelo_vehiculo: formData.modelo_vehiculo,
-        tipo_vehiculo: formData.tipo_orden === 'auto' ? formData.tipo_vehiculo : 'camion',
-        km: formData.tipo_orden === 'camion' ? formData.km : '',
-        items,
-        ruedas,
-        observaciones: formData.observaciones,
-        servicio_tipo_id: items[0]?.servicio_tipo_id || '',
-        servicio_nombre: resumenItems(items),
-        estado: 'en_proceso',
+        ...datosOrden,
+        estado: 'pendiente',
+        abonado: false,
         timestamp_inicio: new Date(),
         anuncios_hechos: 0,
         marca_agua: 'NASSER CUBIERTAS'
@@ -160,15 +177,7 @@ export default function Operador() {
       setHistorialTickets([nuevoTicket, ...historialTickets]);
       setTicketActual(nuevoTicket);
       setMostrarTicket(true);
-      // Mantener vendedor y tipo de orden para cargar la siguiente más rápido
-      setFormData({
-        ...FORM_VACIO,
-        operador_id: formData.operador_id, operador_nombre: formData.operador_nombre,
-        operador_cedula: formData.operador_cedula, tipo_orden: formData.tipo_orden,
-      });
-      setItems([]);
-      setRuedas([]);
-      setPaisManual(false);
+      limpiarFormulario();
       setNumero(numero + 1);
     } catch (error) {
       console.error('Error:', error);
@@ -176,11 +185,51 @@ export default function Operador() {
     }
   };
 
+  // Deja el formulario listo para la siguiente carga (manteniendo vendedor y tipo de orden)
+  const limpiarFormulario = () => {
+    setFormData({
+      ...FORM_VACIO,
+      operador_id: formData.operador_id, operador_nombre: formData.operador_nombre,
+      operador_cedula: formData.operador_cedula, tipo_orden: formData.tipo_orden,
+    });
+    setItems([]);
+    setRuedas([]);
+    setPaisManual(false);
+  };
+
+  // Carga una orden existente dentro del formulario para corregirla
+  const editarServicio = (srv) => {
+    if (srv.estado === 'entregado') { alert('No se puede editar una orden ya entregada'); return; }
+    setEditandoId(srv.id);
+    setFormData({
+      operador_id: srv.operador_id || '', operador_nombre: srv.operador_nombre || '', operador_cedula: srv.operador_cedula || '',
+      tipo_orden: srv.tipo_orden || 'auto', nota_pedido: srv.nota_pedido || '', prisma: srv.prisma || '',
+      cliente: srv.cliente || '', cliente_cedula: srv.cliente_cedula || '', telefono: srv.telefono || '',
+      modelo_vehiculo: srv.modelo_vehiculo || '', tipo_vehiculo: srv.tipo_vehiculo || 'auto', km: srv.km || '',
+      chapa: srv.chapa || '', pais_chapa: srv.pais_chapa || 'PY', observaciones: srv.observaciones || '',
+    });
+    setItems(Array.isArray(srv.items) ? srv.items : []);
+    setRuedas(Array.isArray(srv.ruedas) ? srv.ruedas : []);
+    setPaisManual(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const cancelarEdicion = () => { setEditandoId(null); limpiarFormulario(); };
+
+  // Marca/desmarca el abono (caja selló el ticket → ventas lo habilita)
+  const toggleAbonado = async (srv) => {
+    try {
+      await updateDoc(doc(db, 'servicios', srv.id), { abonado: !srv.abonado });
+    } catch (e) { console.error(e); alert('No se pudo actualizar el abono'); }
+  };
+
   const reabrirTicket = (ticket) => { setTicketActual(ticket); setMostrarTicket(true); };
 
-  const estadoLabel = { en_proceso: 'En proceso', culminado: 'Listo', entregado: 'Entregado' };
+  const estadoLabel = { pendiente: 'Esperando abono', en_proceso: 'En proceso', culminado: 'Listo', entregado: 'Entregado' };
+  const contadorPendientes = servicios.filter(s => s.estado === 'pendiente').length;
   const contadorEnProceso = servicios.filter(s => s.estado === 'en_proceso').length;
   const contadorListos = servicios.filter(s => s.estado === 'culminado').length;
+  const numeroMostrado = editandoId ? (servicios.find(s => s.id === editandoId)?.numero ?? '—') : numero;
 
   return (
     <div className="op-page">
@@ -190,6 +239,10 @@ export default function Operador() {
           <NasserBrand subtitle="Panel de Vendedor" variant="dark" />
 
           <div className="op-header__center">
+            <div className="op-metric op-metric--wait">
+              <span className="op-metric__num">{contadorPendientes}</span>
+              <span className="op-metric__lbl">Esperando abono</span>
+            </div>
             <div className="op-metric">
               <span className="op-metric__num">{contadorEnProceso}</span>
               <span className="op-metric__lbl">En proceso</span>
@@ -222,14 +275,21 @@ export default function Operador() {
           <form className="op-card op-form" onSubmit={guardarServicio}>
             <div className="op-form__head">
               <div>
-                <h2>Nuevo servicio</h2>
-                <p>Registrá cliente, vehículo y servicio para generar ticket</p>
+                <h2>{editandoId ? 'Editar orden' : 'Nuevo servicio'}</h2>
+                <p>{editandoId ? 'Corregí los datos y guardá los cambios' : 'Registrá cliente, vehículo y servicio para generar ticket'}</p>
               </div>
-              <div className="op-ticket-preview">
-                <span className="op-ticket-preview__lbl">Ticket #</span>
-                <span className="op-ticket-preview__num" data-testid="numero-ticket-preview">{numero}</span>
+              <div className={`op-ticket-preview${editandoId ? ' op-ticket-preview--edit' : ''}`}>
+                <span className="op-ticket-preview__lbl">{editandoId ? 'Editando #' : 'Ticket #'}</span>
+                <span className="op-ticket-preview__num" data-testid="numero-ticket-preview">{numeroMostrado}</span>
               </div>
             </div>
+
+            {editandoId && (
+              <div className="op-edit-banner" data-testid="edit-banner">
+                <span>Estás editando una orden ya generada.</span>
+                <button type="button" onClick={cancelarEdicion}>Cancelar edición</button>
+              </div>
+            )}
 
             <div className="os-tipo" data-testid="tipo-orden">
               <button type="button" className={formData.tipo_orden === 'auto' ? 'is-active' : ''} onClick={() => cambiarTipoOrden('auto')}>
@@ -281,6 +341,22 @@ export default function Operador() {
                   value={formData.cliente}
                   onChange={(e) => setFormData({ ...formData, cliente: e.target.value })}
                   data-testid="input-cliente" />
+              </div>
+              <div className="op-row-2">
+                <div className="op-input-group">
+                  <label>Nota de pedido N°</label>
+                  <input type="text" inputMode="numeric" placeholder="Ej: 12345"
+                    value={formData.nota_pedido}
+                    onChange={(e) => setFormData({ ...formData, nota_pedido: e.target.value })}
+                    data-testid="input-nota-pedido" />
+                </div>
+                <div className="op-input-group">
+                  <label>Teléfono</label>
+                  <input type="text" inputMode="tel" placeholder="Opcional"
+                    value={formData.telefono}
+                    onChange={(e) => setFormData({ ...formData, telefono: e.target.value })}
+                    data-testid="input-telefono" />
+                </div>
               </div>
             </div>
 
@@ -364,7 +440,7 @@ export default function Operador() {
                 <path d="M20 12V8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v4a2 2 0 0 1 0 4v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4a2 2 0 0 1 0-4Z" />
                 <path d="M9 12h6" />
               </svg>
-              Generar ticket
+              {editandoId ? 'Guardar cambios' : 'Generar ticket'}
             </button>
           </form>
 
@@ -433,9 +509,26 @@ export default function Operador() {
                         <LicensePlate value={srv.chapa} pais={srv.pais_chapa} size="sm" />
                       </div>
                       <div className="op-srv__meta">
+                        {srv.nota_pedido && <><span>Nota de pedido {srv.nota_pedido}</span><span className="op-srv__dot">·</span></>}
                         <span>{srv.servicio_nombre}</span>
                         <span className="op-srv__dot">·</span>
                         <span>{srv.operador_nombre}</span>
+                      </div>
+                      <div className="op-srv__actions" onClick={(e) => e.stopPropagation()}>
+                        <button
+                          type="button"
+                          className={`op-abono ${srv.abonado ? 'op-abono--ok' : 'op-abono--falta'}`}
+                          onClick={() => toggleAbonado(srv)}
+                          data-testid={`btn-abono-${srv.numero}`}
+                          title={srv.abonado ? 'Abonado — tocar para desmarcar' : 'Marcar como abonado (caja selló el ticket)'}
+                        >
+                          {srv.abonado ? '✓ Abonado' : 'Falta abono'}
+                        </button>
+                        {srv.estado !== 'entregado' && (
+                          <button type="button" className="op-srv__edit" onClick={() => editarServicio(srv)} data-testid={`btn-editar-${srv.numero}`}>
+                            Editar
+                          </button>
+                        )}
                       </div>
                     </div>
                     <div className={`op-srv__state op-srv__state--${srv.estado}`}>

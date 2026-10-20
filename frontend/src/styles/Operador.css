@@ -785,3 +785,98 @@
   box-shadow: 0 0 0 4px rgba(200, 16, 46, 0.12);
 }
 .op-form .os-tipo { margin-bottom: 4px; }
+
+/* ===== ABONO / EDICIÓN / ESTADO PENDIENTE (agregado) ===== */
+
+/* Métrica "Esperando abono" en el header */
+.op-metric--wait .op-metric__num { color: #2563eb; }
+
+/* Estado pendiente (esperando abono) en las tarjetas */
+.op-srv--pendiente::before { background: #2563eb; }
+.op-srv__state--pendiente {
+  background: rgba(37, 99, 235, 0.10);
+  color: #2563eb;
+}
+.op-srv__state--pendiente .op-srv__pulse { background: #2563eb; animation: pulse-dot 1.8s infinite; }
+
+/* Acciones dentro de la tarjeta de servicio */
+.op-srv__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+
+.op-abono {
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  border: 1.5px solid transparent;
+  transition: all 0.18s ease;
+}
+.op-abono--falta {
+  background: rgba(200, 16, 46, 0.08);
+  color: var(--nasser-red);
+  border-color: rgba(200, 16, 46, 0.25);
+}
+.op-abono--falta:hover { background: rgba(200, 16, 46, 0.14); }
+.op-abono--ok {
+  background: rgba(10, 143, 90, 0.10);
+  color: var(--emerald);
+  border-color: rgba(10, 143, 90, 0.30);
+}
+.op-abono--ok:hover { background: rgba(10, 143, 90, 0.16); }
+
+.op-srv__edit {
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  background: #fff;
+  color: var(--slate);
+  border: 1.5px solid var(--cloud);
+  transition: all 0.18s ease;
+}
+.op-srv__edit:hover { border-color: var(--nasser-red); color: var(--nasser-red); }
+
+/* Banner de edición en el formulario */
+.op-edit-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: -4px 0 14px;
+  padding: 10px 14px;
+  background: rgba(37, 99, 235, 0.08);
+  border: 1px solid rgba(37, 99, 235, 0.25);
+  border-radius: 10px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #1e40af;
+}
+.op-edit-banner button {
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1.5px solid rgba(37, 99, 235, 0.4);
+  background: #fff;
+  color: #1e40af;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 0.78rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.op-edit-banner button:hover { background: rgba(37, 99, 235, 0.08); }
+
+.op-ticket-preview--edit {
+  background: rgba(37, 99, 235, 0.10) !important;
+  border-color: rgba(37, 99, 235, 0.3) !important;
+}
+.op-ticket-preview--edit .op-ticket-preview__num { color: #2563eb !important; }

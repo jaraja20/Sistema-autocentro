@@ -5,8 +5,8 @@
 
 .tb-board {
   display: grid;
-  grid-template-columns: repeat(3, minmax(260px, 1fr));
-  gap: 18px;
+  grid-template-columns: repeat(4, minmax(220px, 1fr));
+  gap: 16px;
   align-items: start;
 }
 
@@ -32,6 +32,7 @@
   margin-bottom: 10px;
   border-bottom: 3px solid var(--cloud);
 }
+.tb-col--pendiente .tb-col__head { border-bottom-color: #2563eb; }
 .tb-col--en_proceso .tb-col__head { border-bottom-color: var(--amber); }
 .tb-col--culminado .tb-col__head { border-bottom-color: var(--emerald); }
 .tb-col--entregado .tb-col__head { border-bottom-color: var(--steel); }
@@ -285,7 +286,10 @@
   color: #fff;
 }
 
-@media (max-width: 1000px) {
+@media (max-width: 1280px) {
+  .tb-board { grid-template-columns: repeat(2, minmax(220px, 1fr)); }
+}
+@media (max-width: 700px) {
   .tb-board { grid-template-columns: 1fr; }
   .tb-col { min-height: auto; }
   .tb-modal__grid { grid-template-columns: 1fr 1fr; }
@@ -336,3 +340,74 @@
   .tb-modal__cols { grid-template-columns: 1fr; }
 }
 .tb-detalle { color: var(--steel); }
+
+/* ===== ABONO / PENDIENTE / EDICIÓN (agregado) ===== */
+
+/* Badges */
+.tb-badge--pendiente { background: rgba(37, 99, 235, 0.12); color: #2563eb; }
+.tb-badge--abonado { margin-left: 6px; background: var(--emerald-soft); color: var(--emerald); }
+.tb-badge--falta { margin-left: 6px; background: rgba(200, 16, 46, 0.10); color: var(--nasser-red); }
+
+/* Nota de pedido en la tarjeta */
+.tb-card__nota {
+  margin-top: 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #1e40af;
+  background: rgba(37, 99, 235, 0.08);
+  border-radius: 6px;
+  padding: 3px 8px;
+  display: inline-block;
+}
+
+/* Fila de abono + iniciar en la tarjeta */
+.tb-card__abono {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.tb-abono {
+  padding: 5px 11px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1.5px solid transparent;
+  transition: all 0.18s ease;
+}
+.tb-abono--falta { background: rgba(200, 16, 46, 0.08); color: var(--nasser-red); border-color: rgba(200, 16, 46, 0.28); }
+.tb-abono--falta:hover { background: rgba(200, 16, 46, 0.15); }
+.tb-abono--ok { background: var(--emerald-soft); color: var(--emerald); border-color: rgba(10, 143, 90, 0.3); }
+.tb-abono--ok:hover { background: rgba(10, 143, 90, 0.18); }
+
+.tb-iniciar {
+  margin-left: auto;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  background: #2563eb;
+  color: #fff;
+  border: none;
+  transition: opacity 0.18s ease;
+}
+.tb-iniciar:hover { opacity: 0.88; }
+.tb-iniciar:disabled { opacity: 0.4; cursor: default; }
+
+/* Botón "Marcar abonado" en el footer del modal */
+.tb-btn--abono { background: var(--emerald); color: #fff; }
+
+/* Campos editables del modal */
+.tb-modal__grid-wide { grid-column: span 2; }
+.tb-chapa-edit { display: flex; gap: 8px; }
+.tb-input--plate { text-transform: uppercase; font-weight: 700; letter-spacing: 1px; }
+.tb-input--pais { width: 72px; flex-shrink: 0; }
+.tb-veh-edit { display: flex; gap: 8px; }
+.tb-input--km { width: 90px; flex-shrink: 0; }
+.tb-obs-edit { margin-top: 10px; }
+.tb-obs-edit label { display: block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--steel); margin-bottom: 4px; }
