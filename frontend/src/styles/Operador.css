@@ -880,3 +880,7 @@
   border-color: rgba(37, 99, 235, 0.3) !important;
 }
 .op-ticket-preview--edit .op-ticket-preview__num { color: #2563eb !important; }
+
+/* Campo vendedor bloqueado al editar */
+.op-lock-hint { font-weight: 600; color: #2563eb; font-size: 0.72rem; text-transform: none; letter-spacing: 0; }
+.op-input--lock { background: #f4f4f6 !important; cursor: not-allowed; color: var(--slate) !important; }

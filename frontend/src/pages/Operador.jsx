@@ -306,16 +306,18 @@ export default function Operador() {
               <span className="op-fieldset__label">Vendedor</span>
 
               <div className="op-input-group" ref={refDropOperador}>
-                <label>Nombre del vendedor</label>
+                <label>Nombre del vendedor {editandoId && <span className="op-lock-hint">· no se puede cambiar al editar</span>}</label>
                 <input
                   type="text"
                   placeholder="Buscar vendedor por nombre o cédula…"
                   value={filtroOperador}
+                  disabled={!!editandoId}
+                  className={editandoId ? 'op-input--lock' : ''}
                   onChange={(e) => { setFiltroOperador(e.target.value); setMostrarDropOperador(true); setFormData(f => ({ ...f, operador_id: '', operador_nombre: '', operador_cedula: '' })); }}
-                  onFocus={() => setMostrarDropOperador(true)}
+                  onFocus={() => { if (!editandoId) setMostrarDropOperador(true); }}
                   data-testid="input-operador"
                 />
-                {mostrarDropOperador && (
+                {mostrarDropOperador && !editandoId && (
                   <div className="op-dropdown" data-testid="dropdown-operadores">
                     {operadoresFiltrados.length === 0 ? (
                       <div className="op-dropdown__empty">Sin vendedores</div>

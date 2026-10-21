@@ -1,0 +1,74 @@
+/* ============================================
+   PUERTA DE ACCESO (contraseña) para vistas internas
+   ============================================ */
+.acc {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 55vh;
+  padding: 40px 20px;
+}
+.acc-box {
+  width: 100%;
+  max-width: 360px;
+  background: #fff;
+  border: 1px solid var(--cloud);
+  border-radius: 18px;
+  box-shadow: var(--shadow-soft, 0 10px 40px rgba(0, 0, 0, 0.08));
+  padding: 36px 32px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.acc-icon { font-size: 2.4rem; line-height: 1; }
+.acc-box h2 {
+  margin: 4px 0 0;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  color: var(--ink);
+}
+.acc-box p { margin: 0 0 8px; font-size: 0.9rem; color: var(--steel); }
+.acc-box input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1.5px solid var(--cloud);
+  border-radius: 10px;
+  font: inherit;
+  font-size: 1rem;
+  text-align: center;
+  letter-spacing: 2px;
+}
+.acc-box input:focus { outline: none; border-color: var(--nasser-red); box-shadow: 0 0 0 4px rgba(200, 16, 46, 0.12); }
+.acc-btn { width: 100%; justify-content: center; margin-top: 4px; }
+.acc-error {
+  color: var(--nasser-red);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.acc-barra {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.acc-barra__ok {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--emerald, #0a8f5a);
+}
+.acc-barra__lock {
+  padding: 6px 14px;
+  border: 1.5px solid var(--cloud);
+  background: #fff;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--slate);
+  cursor: pointer;
+}
+.acc-barra__lock:hover { border-color: var(--nasser-red); color: var(--nasser-red); }

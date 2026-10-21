@@ -7,6 +7,7 @@ import NasserBrand from '../components/NasserBrand';
 import TableroJefe from '../components/TableroJefe';
 import Estadisticas from '../components/Estadisticas';
 import HistorialServicios from '../components/HistorialServicios';
+import AccesoProtegido from '../components/AccesoProtegido';
 import { CATALOGO_ORDENES, TIPOS_ORDEN } from '../lib/catalogo';
 import '../styles/Admin.css';
 
@@ -342,9 +343,13 @@ export default function Admin() {
           </section>
         )}
 
-        {activeTab === 'historial' && <HistorialServicios />}
+        {activeTab === 'historial' && (
+          <AccesoProtegido titulo="Historial de servicios"><HistorialServicios /></AccesoProtegido>
+        )}
 
-        {activeTab === 'estadisticas' && <Estadisticas />}
+        {activeTab === 'estadisticas' && (
+          <AccesoProtegido titulo="Estadísticas"><Estadisticas /></AccesoProtegido>
+        )}
       </main>
     </div>
   );
