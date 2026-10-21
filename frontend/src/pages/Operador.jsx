@@ -89,7 +89,7 @@ export default function Operador() {
   const seleccionarOperador = (op) => {
     setFormData({ ...formData, operador_id: op.id, operador_nombre: op.nombre, operador_cedula: op.cedula });
     setMostrarDropOperador(false);
-    setFiltroOperador('');
+    setFiltroOperador(op.nombre);
   };
 
   // Catálogo: el de Firebase; si todavía no tiene códigos cargados, se usa el de las órdenes en papel
@@ -192,6 +192,7 @@ export default function Operador() {
       operador_id: formData.operador_id, operador_nombre: formData.operador_nombre,
       operador_cedula: formData.operador_cedula, tipo_orden: formData.tipo_orden,
     });
+    setFiltroOperador(formData.operador_nombre || '');
     setItems([]);
     setRuedas([]);
     setPaisManual(false);
@@ -208,6 +209,7 @@ export default function Operador() {
       modelo_vehiculo: srv.modelo_vehiculo || '', tipo_vehiculo: srv.tipo_vehiculo || 'auto', km: srv.km || '',
       chapa: srv.chapa || '', pais_chapa: srv.pais_chapa || 'PY', observaciones: srv.observaciones || '',
     });
+    setFiltroOperador(srv.operador_nombre || '');
     setItems(Array.isArray(srv.items) ? srv.items : []);
     setRuedas(Array.isArray(srv.ruedas) ? srv.ruedas : []);
     setPaisManual(true);
@@ -308,8 +310,8 @@ export default function Operador() {
                 <input
                   type="text"
                   placeholder="Buscar vendedor por nombre o cédula…"
-                  value={filtroOperador || formData.operador_nombre}
-                  onChange={(e) => { setFiltroOperador(e.target.value); setMostrarDropOperador(true); }}
+                  value={filtroOperador}
+                  onChange={(e) => { setFiltroOperador(e.target.value); setMostrarDropOperador(true); setFormData(f => ({ ...f, operador_id: '', operador_nombre: '', operador_cedula: '' })); }}
                   onFocus={() => setMostrarDropOperador(true)}
                   data-testid="input-operador"
                 />

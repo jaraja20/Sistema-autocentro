@@ -1,0 +1,86 @@
+/* ============================================
+   HISTORIAL DE SERVICIOS — relatorio en tabla
+   ============================================ */
+.hs-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.hs-spacer { flex: 1; }
+
+.hs-search {
+  flex: 1 1 260px;
+  min-width: 200px;
+  padding: 9px 14px;
+  border: 1.5px solid var(--cloud);
+  border-radius: 10px;
+  font: inherit;
+  font-size: 0.9rem;
+  background: #fff;
+}
+.hs-search:focus { outline: none; border-color: var(--nasser-red); box-shadow: 0 0 0 3px rgba(200, 16, 46, 0.1); }
+
+.hs-count {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--steel);
+  margin-bottom: 10px;
+}
+
+.hs-tablewrap { padding: 0; overflow-x: auto; }
+
+.hs-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+.hs-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--paper-warm, #f7f7f9);
+  text-align: left;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--steel);
+  padding: 12px 14px;
+  border-bottom: 2px solid var(--cloud);
+  white-space: nowrap;
+}
+.hs-table tbody td {
+  padding: 11px 14px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+  color: var(--ink);
+  vertical-align: middle;
+}
+.hs-table tbody tr:hover { background: rgba(200, 16, 46, 0.03); }
+
+.hs-num { font-weight: 800; color: var(--nasser-red); white-space: nowrap; }
+.hs-mono { font-family: var(--font-mono, monospace); white-space: nowrap; color: var(--slate); }
+.hs-serv { max-width: 240px; }
+
+.hs-pill {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.hs-pill--ok { background: var(--emerald-soft, #e3f5ee); color: var(--emerald, #0a8f5a); }
+.hs-pill--no { background: rgba(200, 16, 46, 0.1); color: var(--nasser-red); }
+
+.hs-estado {
+  display: inline-block;
+  padding: 3px 11px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.hs-estado--pendiente { background: rgba(37, 99, 235, 0.12); color: #2563eb; }
+.hs-estado--en_proceso { background: var(--amber-soft, #fbe7cf); color: var(--amber, #b7791f); }
+.hs-estado--culminado { background: var(--emerald-soft, #e3f5ee); color: var(--emerald, #0a8f5a); }
+.hs-estado--entregado { background: #eceef2; color: var(--steel, #555); }

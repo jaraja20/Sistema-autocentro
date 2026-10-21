@@ -6,6 +6,7 @@ import {
 import NasserBrand from '../components/NasserBrand';
 import TableroJefe from '../components/TableroJefe';
 import Estadisticas from '../components/Estadisticas';
+import HistorialServicios from '../components/HistorialServicios';
 import { CATALOGO_ORDENES, TIPOS_ORDEN } from '../lib/catalogo';
 import '../styles/Admin.css';
 
@@ -126,6 +127,10 @@ export default function Admin() {
     { id: 'operadores', label: 'Vendedores', icon: (
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M20 21V19C20 16.7909 18.2091 15 16 15H8C5.79086 15 4 16.7909 4 19V21M12 11C14.2091 11 16 9.20914 16 7C16 4.79086 14.2091 3 12 3C9.79086 3 8 4.79086 8 7C8 9.20914 9.79086 11 12 11Z"/>
+      </svg>) },
+    { id: 'historial', label: 'Historial', icon: (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 8v4l3 2M3.05 11a9 9 0 1 1 .5 4M3 4v4h4"/>
       </svg>) },
     { id: 'estadisticas', label: 'Estadísticas', icon: (
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -336,6 +341,8 @@ export default function Admin() {
             </div>
           </section>
         )}
+
+        {activeTab === 'historial' && <HistorialServicios />}
 
         {activeTab === 'estadisticas' && <Estadisticas />}
       </main>

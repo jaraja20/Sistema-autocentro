@@ -528,7 +528,10 @@ function ProcesoPanel({ enProceso }) {
         {visibles.map(s => (
           <li key={s.id} className="tv-proceso__item">
             <span className="tv-proceso__num">#{s.numero}</span>
-            <span className="tv-proceso__name">{s.cliente}</span>
+            <div className="tv-proceso__body">
+              <span className="tv-proceso__name">{s.cliente}</span>
+              {s.chapa && <span className="tv-proceso__chapa">{s.chapa}</span>}
+            </div>
           </li>
         ))}
       </ul>
