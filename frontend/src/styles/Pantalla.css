@@ -106,40 +106,25 @@ body.tv-active #root {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 28px 56px;
-  background: #ffffff;
-  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+  padding: 36px 64px 24px;
+  background: transparent;
   position: relative;
 }
 
-/* Franja roja lateral izquierda tipo racing */
-.tv-header::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 6px;
-  background: linear-gradient(180deg, var(--nasser-red) 0%, var(--nasser-red-deep) 100%);
-}
+/* Sin franja roja ni recuadro: el header queda abierto sobre el fondo */
+.tv-header::before { display: none; }
 
 .tv-header__brand {
   display: flex;
   align-items: center;
-  gap: 20px;
-  padding-left: 20px;
 }
 
 .tv-header__logo {
-  height: 96px;
+  height: 104px;
   width: auto;
-  max-width: 420px;
-  background: #fff;
-  border-radius: 18px;
-  padding: 14px 24px;
+  max-width: 460px;
   object-fit: contain;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  display: block;
 }
 
 .tv-header__title {
@@ -731,10 +716,10 @@ body.tv-active #root {
    ============================================ */
 .tv-footer {
   gap: 36px;
-  padding: 18px 64px 10px;
+  padding: 18px 64px;
   background: #ffffff;
   border-top: none;      /* sin la línea roja de arriba */
-  margin-bottom: 30px;   /* el footer sube un poco respecto al borde inferior */
+  margin-bottom: 0;      /* los logos del pie quedan abajo */
 }
 .tv-footer::before { display: none; }   /* quita la línea decorativa superior */
 .tv-footer__label { line-height: 1.5; }

@@ -421,7 +421,6 @@ export default function Pantalla() {
       <header className="tv-header">
         <div className="tv-header__brand">
           <img src="/logos/nasser-wordmark.png" alt="Nasser Cubiertas" className="tv-header__logo" />
-          <div className="tv-header__sub">Autocentro · Servicios en tiempo real</div>
         </div>
         <div className="tv-header__clock">
           <span className="tv-header__hour">{horaTxt}</span>
@@ -460,14 +459,6 @@ function IdleView() {
         <div className="tv-idle__eyebrow">EN ESPERA</div>
         <h1 className="tv-idle__title">Autocentro Nasser</h1>
         <p className="tv-idle__sub">Pronto anunciaremos los vehículos listos para retirar.</p>
-        <div className="tv-idle__brands">
-          <div className="tv-idle__brands-lbl">Trabajamos con las mejores marcas</div>
-          <div className="tv-idle__brands-row">
-            {LOGOS_TV.map((l) => (
-              <img key={l.id} src={l.src} alt={l.name} className={`tv-brand-img tv-brand-img--${l.id}`} />
-            ))}
-          </div>
-        </div>
       </div>
     </div>
   );
