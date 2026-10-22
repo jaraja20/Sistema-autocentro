@@ -18,13 +18,16 @@ export default function Admin() {
   const [activeTab, setActiveTab] = useState('tablero');
   const [serviciosTipos, setServiciosTipos] = useState([]);
   const [operadores, setOperadores] = useState([]);
+  const [mecanicos, setMecanicos] = useState([]);
 
   const [nuevoServicio, setNuevoServicio] = useState({ codigo: '', nombre: '', tipo: 'auto', descripcion: '' });
   const [nuevoOperador, setNuevoOperador] = useState({ nombre: '', cedula: '' });
+  const [nuevoMecanico, setNuevoMecanico] = useState({ nombre: '', cedula: '' });
 
   useEffect(() => {
     cargarServicios();
     cargarOperadores();
+    cargarMecanicos();
   }, []);
 
   const cargarServicios = async () => {
@@ -114,6 +117,34 @@ export default function Admin() {
     catch (e) { console.error(e); }
   };
 
+  const cargarMecanicos = async () => {
+    try {
+      const snap = await getDocs(collection(db, 'mecanicos'));
+      setMecanicos(snap.docs.map(d => ({ id: d.id, ...d.data() })));
+    } catch (e) { console.error(e); }
+  };
+
+  const agregarMecanico = async (e) => {
+    e.preventDefault();
+    if (!nuevoMecanico.nombre.trim()) { alert('Completá el nombre del mecánico'); return; }
+    try {
+      await addDoc(collection(db, 'mecanicos'), {
+        nombre: nuevoMecanico.nombre.trim(),
+        cedula: nuevoMecanico.cedula.trim(),
+        activo: true,
+        timestamp: new Date()
+      });
+      setNuevoMecanico({ nombre: '', cedula: '' });
+      cargarMecanicos();
+    } catch (e) { console.error(e); alert('Error al agregar mecánico'); }
+  };
+
+  const eliminarMecanico = async (id) => {
+    if (!confirm('¿Eliminar este mecánico?')) return;
+    try { await deleteDoc(doc(db, 'mecanicos', id)); cargarMecanicos(); }
+    catch (e) { console.error(e); }
+  };
+
   const mesActual = new Date().toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
 
   const tabs = [
@@ -128,6 +159,10 @@ export default function Admin() {
     { id: 'operadores', label: 'Vendedores', icon: (
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M20 21V19C20 16.7909 18.2091 15 16 15H8C5.79086 15 4 16.7909 4 19V21M12 11C14.2091 11 16 9.20914 16 7C16 4.79086 14.2091 3 12 3C9.79086 3 8 4.79086 8 7C8 9.20914 9.79086 11 12 11Z"/>
+      </svg>) },
+    { id: 'mecanicos', label: 'Mecánicos', icon: (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
       </svg>) },
     { id: 'historial', label: 'Historial', icon: (
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -333,6 +368,64 @@ export default function Admin() {
                         <span className="ad-item__mono">C.I. {op.cedula}</span>
                       </div>
                       <button type="button" className="ad-btn-del" onClick={() => eliminarOperador(op.id)} data-testid={`btn-del-operador-${op.id}`}>
+                        Eliminar
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </section>
+        )}
+
+        {activeTab === 'mecanicos' && (
+          <section className="ad-section" data-testid="section-mecanicos">
+            <div className="ad-card">
+              <div className="ad-card__head">
+                <div>
+                  <h2>Agregar mecánico instalador</h2>
+                  <p>Se podrán asignar a cada servicio desde el tablero del jefe</p>
+                </div>
+              </div>
+              <form className="ad-form" onSubmit={agregarMecanico}>
+                <div className="ad-input">
+                  <label>Nombre completo</label>
+                  <input type="text" placeholder="Ej: Juan Pérez"
+                    value={nuevoMecanico.nombre}
+                    onChange={(e) => setNuevoMecanico({ ...nuevoMecanico, nombre: e.target.value })}
+                    data-testid="input-mecanico-nombre" />
+                </div>
+                <div className="ad-input">
+                  <label>Cédula (opcional)</label>
+                  <input type="text" placeholder="Ej: 1.234.567"
+                    value={nuevoMecanico.cedula}
+                    onChange={(e) => setNuevoMecanico({ ...nuevoMecanico, cedula: e.target.value })}
+                    data-testid="input-mecanico-cedula" />
+                </div>
+                <button type="submit" className="ad-btn ad-btn--primary" data-testid="btn-add-mecanico">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M12 5v14M5 12h14" strokeLinecap="round"/></svg>
+                  Agregar
+                </button>
+              </form>
+            </div>
+
+            <div className="ad-card ad-card--list">
+              <div className="ad-card__head">
+                <h2>Mecánicos registrados</h2>
+                <span className="ad-count">{mecanicos.length}</span>
+              </div>
+              {mecanicos.length === 0 ? (
+                <div className="ad-empty">Aún no hay mecánicos registrados</div>
+              ) : (
+                <ul className="ad-list">
+                  {mecanicos.map(m => (
+                    <li key={m.id} className="ad-item" data-testid={`mecanico-${m.id}`}>
+                      <div className="ad-item__avatar">{m.nombre?.[0] || 'M'}</div>
+                      <div className="ad-item__body">
+                        <strong>{m.nombre}</strong>
+                        {m.cedula && <span className="ad-item__mono">C.I. {m.cedula}</span>}
+                      </div>
+                      <button type="button" className="ad-btn-del" onClick={() => eliminarMecanico(m.id)} data-testid={`btn-del-mecanico-${m.id}`}>
                         Eliminar
                       </button>
                     </li>

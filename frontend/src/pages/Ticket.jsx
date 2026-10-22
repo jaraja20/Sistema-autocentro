@@ -152,7 +152,11 @@ export default function Ticket({ servicio, onClose }) {
               ))}
             </tbody>
           </table>
-          <div className="tk-ret-obs">Obs.: ______________________________</div>
+          <div className="tk-ret-obs">
+            <span>Obs.:</span>
+            <span className="tk-ret-obs__line" />
+            <span className="tk-ret-obs__line" />
+          </div>
 
           <div className="tk-divider tk-divider--dashed" />
 
@@ -168,6 +172,18 @@ export default function Ticket({ servicio, onClose }) {
               <span className="tk-line__v">{servicio.operador_cedula}</span>
             </div>
           )}
+
+          <div className="tk-divider tk-divider--dashed" />
+
+          {/* FIRMAS — se completan a mano */}
+          <div className="tk-section-title">FIRMAS</div>
+          <div className="tk-firmas">
+            <div className="tk-firma"><span className="tk-firma__line" /><span className="tk-firma__lbl">Entregado por</span></div>
+            <div className="tk-firma"><span className="tk-firma__line" /><span className="tk-firma__lbl">Recibido por</span></div>
+            <div className="tk-firma"><span className="tk-firma__line" /><span className="tk-firma__lbl">Cajera</span></div>
+            <div className="tk-firma"><span className="tk-firma__line" /><span className="tk-firma__lbl">Mecánico instalador</span></div>
+            <div className="tk-firma tk-firma--full"><span className="tk-firma__line" /><span className="tk-firma__lbl">Cliente</span></div>
+          </div>
 
           <div className="tk-divider tk-divider--dashed" />
 

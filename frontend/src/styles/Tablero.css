@@ -411,3 +411,9 @@
 .tb-input--km { width: 90px; flex-shrink: 0; }
 .tb-obs-edit { margin-top: 10px; }
 .tb-obs-edit label { display: block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--steel); margin-bottom: 4px; }
+
+/* Mecánico por servicio (agregado) */
+.tb-mec-resumen { font-size: 0.9rem; font-weight: 700; color: var(--ink); }
+.tb-input--mec { padding: 4px 6px; font-size: 0.82rem; }
+.os-items--mec td { vertical-align: middle; }
+.os-items--mec select { width: 100%; }

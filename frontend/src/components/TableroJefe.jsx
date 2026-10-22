@@ -11,7 +11,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { db } from '../firebase/config';
-import { collection, doc, onSnapshot, query, updateDoc, where } from 'firebase/firestore';
+import { collection, doc, getDocs, onSnapshot, query, updateDoc, where } from 'firebase/firestore';
 import LicensePlate from './LicensePlate';
 import SelectorRuedas, { nombresRuedas } from './SelectorRuedas';
 import { generarYGuardarAnuncio, borrarAnuncio, precargarVoz } from '../lib/voz';
@@ -43,6 +43,14 @@ export default function TableroJefe() {
   const [sobreColumna, setSobreColumna] = useState(null);
   const [ahora, setAhora] = useState(new Date());
   const [aviso, setAviso] = useState('');
+  const [mecanicos, setMecanicos] = useState([]);
+
+  // Lista de mecánicos instaladores (para asignar por servicio)
+  useEffect(() => {
+    getDocs(collection(db, 'mecanicos'))
+      .then(snap => setMecanicos(snap.docs.map(d => ({ id: d.id, ...d.data() }))))
+      .catch(e => console.error('Mecánicos:', e));
+  }, []);
 
   // En proceso + listos
   useEffect(() => {
@@ -229,6 +237,7 @@ export default function TableroJefe() {
       {seleccionado && (
         <DetalleServicio
           servicio={[...activos, ...entregados].find(s => s.id === seleccionado.id) || seleccionado}
+          mecanicos={mecanicos}
           onClose={() => setSeleccionado(null)}
           onGuardar={guardarDetalle}
           onToggleAbonado={toggleAbonado}
@@ -241,11 +250,12 @@ export default function TableroJefe() {
 
 const RETIRADA_VACIA = { cantidad: 1, medida: '', aro: '', marca: '', lleva: '' };
 
-function DetalleServicio({ servicio, onClose, onGuardar, onMover, onToggleAbonado }) {
+function DetalleServicio({ servicio, mecanicos = [], onClose, onGuardar, onMover, onToggleAbonado }) {
   const [proceso, setProceso] = useState(servicio.proceso_realizado || '');
   const [mecanico, setMecanico] = useState(servicio.mecanico || '');
   const [ruedas, setRuedas] = useState(servicio.ruedas || []);
   const [retiradas, setRetiradas] = useState(servicio.cubiertas_retiradas || []);
+  const [itemsLocal, setItemsLocal] = useState(Array.isArray(servicio.items) ? servicio.items.map(it => ({ ...it })) : []);
   // Datos de la orden (editables para corregir errores de carga)
   const [cliente, setCliente] = useState(servicio.cliente || '');
   const [telefono, setTelefono] = useState(servicio.telefono || '');
@@ -259,13 +269,21 @@ function DetalleServicio({ servicio, onClose, onGuardar, onMover, onToggleAbonad
   const inicioServ = aFecha(servicio.timestamp_inicio_servicio);
   const termino = aFecha(servicio.timestamp_culminado);
   const tipoOrden = servicio.tipo_orden || 'auto';
-  const items = Array.isArray(servicio.items) ? servicio.items : [];
+  const items = itemsLocal;
   const editable = servicio.estado !== 'entregado';
+
+  // Mecánicos asignados a los servicios (resumen, para historial/estadísticas)
+  const mecanicosItems = [...new Set(itemsLocal.map(it => (it.mecanico || '').trim()).filter(Boolean))];
+  const mecanicoResumen = itemsLocal.length
+    ? (mecanicosItems.length ? mecanicosItems.join(', ') : (servicio.mecanico || ''))
+    : mecanico;
+  const asignarMecItem = (i, valor) => setItemsLocal(itemsLocal.map((x, j) => (j === i ? { ...x, mecanico: valor } : x)));
 
   const campos = () => ({
     proceso_realizado: proceso,
-    mecanico,
+    mecanico: mecanicoResumen,
     ruedas,
+    items: itemsLocal,
     cubiertas_retiradas: retiradas.filter(r => r.medida || r.marca || r.aro),
     cliente,
     telefono,
@@ -276,10 +294,16 @@ function DetalleServicio({ servicio, onClose, onGuardar, onMover, onToggleAbonad
     nota_pedido: notaPedido,
     observaciones,
   });
+  const itemsOrig = Array.isArray(servicio.items) ? servicio.items : [];
+  const mecItemsOrig = [...new Set(itemsOrig.map(it => (it.mecanico || '').trim()).filter(Boolean))];
+  const mecOrig = itemsOrig.length
+    ? (mecItemsOrig.length ? mecItemsOrig.join(', ') : (servicio.mecanico || ''))
+    : (servicio.mecanico || '');
   const original = JSON.stringify({
     proceso_realizado: servicio.proceso_realizado || '',
-    mecanico: servicio.mecanico || '',
+    mecanico: mecOrig,
     ruedas: servicio.ruedas || [],
+    items: itemsOrig,
     cubiertas_retiradas: servicio.cubiertas_retiradas || [],
     cliente: servicio.cliente || '',
     telefono: servicio.telefono || '',
@@ -373,7 +397,15 @@ function DetalleServicio({ servicio, onClose, onGuardar, onMover, onToggleAbonad
           <div><label>Término de servicio</label><strong>{hora(termino)}</strong></div>
           <div>
             <label htmlFor="tb-mecanico">Mecánico instalador</label>
-            <input id="tb-mecanico" className="tb-input" value={mecanico} onChange={(e) => setMecanico(e.target.value)} placeholder="Nombre" />
+            {items.length ? (
+              <strong className="tb-mec-resumen">{mecanicoResumen || 'Asignar por servicio ↓'}</strong>
+            ) : editable ? (
+              <select id="tb-mecanico" className="tb-input" value={mecanico} onChange={(e) => setMecanico(e.target.value)}>
+                <option value="">— Elegir —</option>
+                {mecanicos.map(m => <option key={m.id} value={m.nombre}>{m.nombre}</option>)}
+                {mecanico && !mecanicos.some(m => m.nombre === mecanico) && <option value={mecanico}>{mecanico}</option>}
+              </select>
+            ) : <strong>{servicio.mecanico || '—'}</strong>}
           </div>
         </div>
 
@@ -381,11 +413,24 @@ function DetalleServicio({ servicio, onClose, onGuardar, onMover, onToggleAbonad
           <div className="tb-modal__field">
             <label>Servicios / productos</label>
             {items.length ? (
-              <table className="os-items">
-                <thead><tr><th style={{ width: 60 }}>Cód.</th><th>Descripción</th><th style={{ width: 50 }}>Cant.</th></tr></thead>
+              <table className="os-items os-items--mec">
+                <thead><tr><th style={{ width: 52 }}>Cód.</th><th>Descripción</th><th style={{ width: 42 }}>Cant.</th><th style={{ width: 140 }}>Mecánico</th></tr></thead>
                 <tbody>
                   {items.map((it, i) => (
-                    <tr key={i}><td className="os-items__code">{it.codigo || '—'}</td><td>{it.descripcion}{it.detalle ? <small className="tb-detalle"> · {it.detalle}</small> : null}</td><td>{it.cantidad}</td></tr>
+                    <tr key={i}>
+                      <td className="os-items__code">{it.codigo || '—'}</td>
+                      <td>{it.descripcion}{it.detalle ? <small className="tb-detalle"> · {it.detalle}</small> : null}</td>
+                      <td>{it.cantidad}</td>
+                      <td>
+                        {editable ? (
+                          <select className="tb-input tb-input--mec" value={it.mecanico || ''} onChange={(e) => asignarMecItem(i, e.target.value)}>
+                            <option value="">—</option>
+                            {mecanicos.map(m => <option key={m.id} value={m.nombre}>{m.nombre}</option>)}
+                            {it.mecanico && !mecanicos.some(m => m.nombre === it.mecanico) && <option value={it.mecanico}>{it.mecanico}</option>}
+                          </select>
+                        ) : (it.mecanico || '—')}
+                      </td>
+                    </tr>
                   ))}
                 </tbody>
               </table>

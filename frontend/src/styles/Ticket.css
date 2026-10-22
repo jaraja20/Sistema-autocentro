@@ -493,3 +493,51 @@
   .tk-retiradas th,
   .tk-retiradas td { border: 1px solid #000 !important; }
 }
+
+/* Obs. de retiradas con más espacio para escribir a mano */
+.tk-ret-obs {
+  font-size: 9px;
+  color: #000;
+  text-align: left;
+  margin: 6px 0 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.tk-ret-obs > span:first-child { font-weight: 700; }
+.tk-ret-obs__line {
+  border-bottom: 1px solid #000;
+  height: 14px;
+}
+
+/* =============== FIRMAS (se completan a mano) =============== */
+.tk-firmas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 12px;
+  margin: 10px 0 4px;
+}
+.tk-firma {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.tk-firma--full { grid-column: 1 / -1; }
+.tk-firma__line {
+  width: 100%;
+  border-bottom: 1px solid #000;
+  height: 26px;
+}
+.tk-firma__lbl {
+  margin-top: 3px;
+  font-size: 8px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  color: #000;
+}
+
+@media print {
+  .tk-ret-obs__line,
+  .tk-firma__line { border-bottom: 1px solid #000 !important; }
+}

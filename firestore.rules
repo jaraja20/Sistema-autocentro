@@ -8,6 +8,7 @@ service cloud.firestore {
     // (No hay autenticación implementada aún; si querés proteger con login/JWT,
     //  reemplazá `true` por `request.auth != null`.)
     match /operadores/{doc}       { allow read, write: if true; }
+    match /mecanicos/{doc}        { allow read, write: if true; }
     match /servicios_tipos/{doc}  { allow read, write: if true; }
     match /servicios/{doc}        { allow read, write: if true; }
     // Audio de los anuncios (lo genera la PC del operador, lo reproduce la TV)

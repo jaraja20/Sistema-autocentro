@@ -230,13 +230,14 @@ function FilaHistorial({ s, abierto, onToggle }) {
                 <h4>Servicios / productos</h4>
                 {items.length ? (
                   <table className="hs-subtable">
-                    <thead><tr><th>Cód.</th><th>Descripción</th><th>Cant.</th></tr></thead>
+                    <thead><tr><th>Cód.</th><th>Descripción</th><th>Cant.</th><th>Mecánico</th></tr></thead>
                     <tbody>
                       {items.map((it, i) => (
                         <tr key={i}>
                           <td className="hs-mono">{it.codigo || '—'}</td>
                           <td>{it.descripcion}{it.detalle ? ` · ${it.detalle}` : ''}</td>
                           <td>{it.cantidad}</td>
+                          <td>{it.mecanico || '—'}</td>
                         </tr>
                       ))}
                     </tbody>
