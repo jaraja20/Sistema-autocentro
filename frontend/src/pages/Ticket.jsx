@@ -126,6 +126,36 @@ export default function Ticket({ servicio, onClose }) {
 
           <div className="tk-divider tk-divider--dashed" />
 
+          {/* CUBIERTAS USADAS RETIRADAS — se completa a mano */}
+          <div className="tk-section-title">CUBIERTAS USADAS RETIRADAS</div>
+          <table className="tk-retiradas">
+            <thead>
+              <tr>
+                <th className="tk-ret-cant">Cant</th>
+                <th>Medida</th>
+                <th className="tk-ret-aro">Aro</th>
+                <th>Marca</th>
+                <th className="tk-ret-sn">Sí</th>
+                <th className="tk-ret-sn">No</th>
+              </tr>
+            </thead>
+            <tbody>
+              {[0, 1, 2, 3].map((i) => (
+                <tr key={i}>
+                  <td className="tk-ret-cant">&nbsp;</td>
+                  <td>&nbsp;</td>
+                  <td className="tk-ret-aro">&nbsp;</td>
+                  <td>&nbsp;</td>
+                  <td className="tk-ret-sn">&nbsp;</td>
+                  <td className="tk-ret-sn">&nbsp;</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div className="tk-ret-obs">Obs.: ______________________________</div>
+
+          <div className="tk-divider tk-divider--dashed" />
+
           {/* OPERADOR */}
           <div className="tk-section-title">VENDEDOR</div>
           <div className="tk-line">
