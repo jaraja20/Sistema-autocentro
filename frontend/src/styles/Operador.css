@@ -884,3 +884,6 @@
 /* Campo vendedor bloqueado al editar */
 .op-lock-hint { font-weight: 600; color: #2563eb; font-size: 0.72rem; text-transform: none; letter-spacing: 0; }
 .op-input--lock { background: #f4f4f6 !important; cursor: not-allowed; color: var(--slate) !important; }
+
+/* Botón deshabilitado mientras guarda (anti doble-ticket) */
+.op-btn-submit:disabled { opacity: 0.6; cursor: default; }

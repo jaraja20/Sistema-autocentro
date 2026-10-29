@@ -1,6 +1,11 @@
 import { useState, useEffect, useRef } from 'react';
 import { db } from '../firebase/config';
-import { collection, addDoc, getDocs, query, where, onSnapshot, doc, updateDoc } from 'firebase/firestore';
+import { collection, addDoc, getDocs, query, where, onSnapshot, doc, updateDoc, runTransaction } from 'firebase/firestore';
+
+// Documento contador para asignar el N° de ticket de forma atómica.
+// Vive dentro de "servicios" (por eso no necesita reglas nuevas) y es
+// invisible para las demás consultas porque no tiene estado ni timestamp.
+const CONTADOR_ID = '_contador_tickets';
 import Ticket from './Ticket';
 import NasserBrand from '../components/NasserBrand';
 import LicensePlate, { esChapaBrasil } from '../components/LicensePlate';
@@ -18,6 +23,8 @@ export default function Operador() {
   const [ticketActual, setTicketActual] = useState(null);
   const [historialTickets, setHistorialTickets] = useState([]);
   const [editandoId, setEditandoId] = useState(null);
+  const [guardando, setGuardando] = useState(false);
+  const maxConocidoRef = useRef(0);
 
   const FORM_VACIO = {
     operador_id: '', operador_nombre: '', operador_cedula: '',
@@ -73,9 +80,37 @@ export default function Operador() {
   const cargarNumeroSiguiente = async () => {
     try {
       const querySnapshot = await getDocs(collection(db, 'servicios'));
-      const maxNumero = querySnapshot.docs.reduce((max, doc) => Math.max(max, doc.data().numero || 0), 0);
+      const maxNumero = querySnapshot.docs
+        .filter(d => d.id !== CONTADOR_ID)
+        .reduce((max, d) => Math.max(max, d.data().numero || 0), 0);
+      maxConocidoRef.current = maxNumero;
       setNumero(maxNumero + 1);
     } catch (error) { console.error('Error:', error); }
+  };
+
+  // Vista previa en vivo del próximo número (se actualiza entre todas las PC)
+  useEffect(() => {
+    return onSnapshot(doc(db, 'servicios', CONTADOR_ID), (snap) => {
+      if (snap.exists() && typeof snap.data().ultimo === 'number') {
+        setNumero(snap.data().ultimo + 1);
+        maxConocidoRef.current = Math.max(maxConocidoRef.current, snap.data().ultimo);
+      }
+    }, (e) => console.error('Contador:', e));
+  }, []);
+
+  // Asigna el próximo N° de forma atómica: aunque varias PC guarden a la vez,
+  // cada ticket recibe un número único.
+  const siguienteNumero = async () => {
+    const ref = doc(db, 'servicios', CONTADOR_ID);
+    return runTransaction(db, async (tx) => {
+      const s = await tx.get(ref);
+      const base = (s.exists() && typeof s.data().ultimo === 'number')
+        ? s.data().ultimo
+        : maxConocidoRef.current;
+      const n = base + 1;
+      tx.set(ref, { ultimo: n, _contador: true }, { merge: true });
+      return n;
+    });
   };
 
   const escucharServicios = () => {
@@ -116,6 +151,7 @@ export default function Operador() {
 
   const guardarServicio = async (e) => {
     e.preventDefault();
+    if (guardando) return; // evita doble clic / doble ticket
     if (!formData.operador_id || !formData.cliente.trim() || !formData.chapa.trim()) {
       alert('Completá vendedor, cliente y chapa');
       return;
@@ -152,6 +188,7 @@ export default function Operador() {
       servicio_nombre: resumenItems(items),
     };
 
+    setGuardando(true);
     try {
       // ---- EDICIÓN de una orden ya generada ----
       if (editandoId) {
@@ -163,8 +200,10 @@ export default function Operador() {
       }
 
       // ---- NUEVA orden: nace "pendiente" (esperando abono de caja) ----
+      // El N° se asigna atómicamente: único aunque varias PC guarden a la vez.
+      const numeroAsignado = await siguienteNumero();
       const servicioData = {
-        numero,
+        numero: numeroAsignado,
         ...datosOrden,
         estado: 'pendiente',
         abonado: false,
@@ -178,10 +217,11 @@ export default function Operador() {
       setTicketActual(nuevoTicket);
       setMostrarTicket(true);
       limpiarFormulario();
-      setNumero(numero + 1);
     } catch (error) {
       console.error('Error:', error);
       alert('Error al guardar servicio');
+    } finally {
+      setGuardando(false);
     }
   };
 
@@ -439,12 +479,12 @@ export default function Operador() {
               </div>
             </div>
 
-            <button type="submit" className="op-btn-submit" data-testid="btn-generar-ticket">
+            <button type="submit" className="op-btn-submit" data-testid="btn-generar-ticket" disabled={guardando}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M20 12V8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v4a2 2 0 0 1 0 4v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4a2 2 0 0 1 0-4Z" />
                 <path d="M9 12h6" />
               </svg>
-              {editandoId ? 'Guardar cambios' : 'Generar ticket'}
+              {guardando ? 'Guardando…' : (editandoId ? 'Guardar cambios' : 'Generar ticket')}
             </button>
           </form>
 
