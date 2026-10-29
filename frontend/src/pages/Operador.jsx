@@ -165,6 +165,23 @@ export default function Operador() {
       alert(`Falta el código de: ${sinCodigo.map(it => it.descripcion).join(', ')}.\nVerificalo en el sistema y cargalo antes de generar el ticket.`);
       return;
     }
+    // Aviso de posible duplicado: ya hay un ticket ACTIVO con la misma
+    // nota de pedido o la misma chapa (evita cargar dos veces el mismo vehículo)
+    if (!editandoId) {
+      const notaNorm = formData.nota_pedido.trim();
+      const chapaNorm = formData.chapa.trim().toUpperCase();
+      const dup = servicios.find(s =>
+        (notaNorm && String(s.nota_pedido || '').trim() === notaNorm) ||
+        (chapaNorm && String(s.chapa || '').trim().toUpperCase() === chapaNorm)
+      );
+      if (dup) {
+        const motivo = notaNorm && String(dup.nota_pedido || '').trim() === notaNorm
+          ? `la misma nota de pedido N° ${notaNorm}`
+          : `la misma chapa ${chapaNorm}`;
+        const ok = confirm(`Ya hay un ticket activo (#${dup.numero} · ${dup.cliente || 's/nombre'}) con ${motivo}.\n\n¿Generar otro ticket igual de todas formas?`);
+        if (!ok) return;
+      }
+    }
     // Datos editables de la orden (comunes a crear y editar)
     const datosOrden = {
       operador_id: formData.operador_id,
