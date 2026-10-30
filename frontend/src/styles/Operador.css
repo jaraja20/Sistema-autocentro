@@ -887,3 +887,35 @@
 
 /* Botón deshabilitado mientras guarda (anti doble-ticket) */
 .op-btn-submit:disabled { opacity: 0.6; cursor: default; }
+
+/* Botón eliminar servicio */
+.op-srv__del {
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  background: #fff;
+  color: var(--nasser-red);
+  border: 1.5px solid rgba(200, 16, 46, 0.25);
+  transition: all 0.18s ease;
+}
+.op-srv__del:hover { background: var(--nasser-red); color: #fff; border-color: var(--nasser-red); }
+
+/* ===== FIX layout tarjetas de servicios activos =====
+   Evita que con texto largo se aplasten los globos (chapa, badges) y
+   desaparezcan los botones. El texto se acomoda; los globos mantienen su forma. */
+.op-srv { min-width: 0; }
+.op-srv__body { min-width: 0; }
+.op-srv__client { min-width: 0; }
+.op-srv__client strong { min-width: 0; overflow-wrap: anywhere; }
+.op-srv__client .lp { flex-shrink: 0; }        /* la chapa no se deforma */
+.op-srv__meta { flex-wrap: wrap; min-width: 0; }
+.op-srv__meta span { overflow-wrap: anywhere; }
+.op-srv__actions { flex-shrink: 0; }
+.op-abono,
+.op-srv__edit,
+.op-srv__del { flex-shrink: 0; white-space: nowrap; }
+.op-srv__state { flex-shrink: 0; white-space: nowrap; align-self: start; }

@@ -417,3 +417,11 @@
 .tb-input--mec { padding: 4px 6px; font-size: 0.82rem; }
 .os-items--mec td { vertical-align: middle; }
 .os-items--mec select { width: 100%; }
+
+/* Botón eliminar en el detalle del jefe */
+.tb-btn--del {
+  background: #fff;
+  border: 1.5px solid rgba(200, 16, 46, 0.3);
+  color: var(--nasser-red);
+}
+.tb-btn--del:hover { background: var(--nasser-red); color: #fff; }

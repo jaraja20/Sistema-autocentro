@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { db } from '../firebase/config';
-import { collection, addDoc, getDocs, query, where, onSnapshot, doc, updateDoc, runTransaction } from 'firebase/firestore';
+import { collection, addDoc, getDocs, query, where, onSnapshot, doc, updateDoc, deleteDoc, runTransaction } from 'firebase/firestore';
+import { borrarAnuncio } from '../lib/voz';
 
 // Documento contador para asignar el N° de ticket de forma atómica.
 // Vive dentro de "servicios" (por eso no necesita reglas nuevas) y es
@@ -280,6 +281,18 @@ export default function Operador() {
     try {
       await updateDoc(doc(db, 'servicios', srv.id), { abonado: !srv.abonado });
     } catch (e) { console.error(e); alert('No se pudo actualizar el abono'); }
+  };
+
+  // Elimina un servicio cargado por error (acción irreversible)
+  const eliminarServicio = async (srv) => {
+    if (!confirm(`¿Eliminar el ticket #${srv.numero} de ${srv.cliente || 's/nombre'}?\n\nEsta acción no se puede deshacer.`)) return;
+    try {
+      await deleteDoc(doc(db, 'servicios', srv.id));
+      borrarAnuncio(srv.id);
+      if (editandoId === srv.id) cancelarEdicion();
+      setHistorialTickets(h => h.filter(t => t.id !== srv.id));
+      if (mostrarTicket && ticketActual?.id === srv.id) setMostrarTicket(false);
+    } catch (e) { console.error(e); alert('No se pudo eliminar el servicio'); }
   };
 
   const reabrirTicket = (ticket) => { setTicketActual(ticket); setMostrarTicket(true); };
@@ -590,6 +603,9 @@ export default function Operador() {
                             Editar
                           </button>
                         )}
+                        <button type="button" className="op-srv__del" onClick={() => eliminarServicio(srv)} data-testid={`btn-eliminar-${srv.numero}`}>
+                          Eliminar
+                        </button>
                       </div>
                     </div>
                     <div className={`op-srv__state op-srv__state--${srv.estado}`}>

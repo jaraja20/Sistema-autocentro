@@ -11,7 +11,7 @@
  */
 import { useEffect, useMemo, useState } from 'react';
 import { db } from '../firebase/config';
-import { collection, doc, getDocs, onSnapshot, query, updateDoc, where } from 'firebase/firestore';
+import { collection, doc, deleteDoc, getDocs, onSnapshot, query, updateDoc, where } from 'firebase/firestore';
 import LicensePlate from './LicensePlate';
 import SelectorRuedas, { nombresRuedas } from './SelectorRuedas';
 import { generarYGuardarAnuncio, borrarAnuncio, precargarVoz } from '../lib/voz';
@@ -133,6 +133,16 @@ export default function TableroJefe() {
     } catch (e) { console.error(e); alert('No se pudo actualizar el abono'); }
   };
 
+  const eliminarServicio = async (servicio) => {
+    if (!confirm(`¿Eliminar el ticket #${servicio.numero} de ${servicio.cliente || 's/nombre'}?\n\nEsta acción no se puede deshacer.`)) return;
+    try {
+      await deleteDoc(doc(db, 'servicios', servicio.id));
+      borrarAnuncio(servicio.id);
+      mostrarAviso(`Ticket #${servicio.numero} eliminado`);
+      setSeleccionado(null);
+    } catch (e) { console.error(e); alert('No se pudo eliminar el servicio'); }
+  };
+
   const guardarDetalle = async (servicio, campos) => {
     try {
       await updateDoc(doc(db, 'servicios', servicio.id), campos);
@@ -241,6 +251,7 @@ export default function TableroJefe() {
           onClose={() => setSeleccionado(null)}
           onGuardar={guardarDetalle}
           onToggleAbonado={toggleAbonado}
+          onEliminar={eliminarServicio}
           onMover={async (srv, destino, extra) => { await mover(srv, destino, extra); setSeleccionado(null); }}
         />
       )}
@@ -250,7 +261,7 @@ export default function TableroJefe() {
 
 const RETIRADA_VACIA = { cantidad: 1, medida: '', aro: '', marca: '', lleva: '' };
 
-function DetalleServicio({ servicio, mecanicos = [], onClose, onGuardar, onMover, onToggleAbonado }) {
+function DetalleServicio({ servicio, mecanicos = [], onClose, onGuardar, onMover, onToggleAbonado, onEliminar }) {
   const [proceso, setProceso] = useState(servicio.proceso_realizado || '');
   const [mecanico, setMecanico] = useState(servicio.mecanico || '');
   const [ruedas, setRuedas] = useState(servicio.ruedas || []);
@@ -484,6 +495,9 @@ function DetalleServicio({ servicio, mecanicos = [], onClose, onGuardar, onMover
         </div>
 
         <footer className="tb-modal__actions">
+          <button className="tb-btn tb-btn--del" onClick={() => onEliminar(servicio)} data-testid="tb-btn-eliminar">
+            Eliminar
+          </button>
           {servicio.estado === 'culminado' && (
             <button className="tb-btn tb-btn--ghost" onClick={() => onMover(servicio, 'en_proceso', campos())}>
               Volver a en proceso
