@@ -541,3 +541,55 @@
   .tk-ret-obs__line,
   .tk-firma__line { border-bottom: 1px solid #000 !important; }
 }
+
+/* =============== TABLA DE SERVICIOS con M.I. (mecánico por servicio) =============== */
+.tk-serv {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  margin: 6px 0;
+  font-size: 9.5px;
+}
+.tk-serv th,
+.tk-serv td {
+  border: 1px solid #000;
+  padding: 2px 3px;
+  text-align: center;
+  color: #000;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+.tk-serv th {
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 8px;
+}
+.tk-serv td { height: 18px; }
+.tk-serv-desc { text-align: left; }
+.tk-serv-cod { width: 16%; }
+.tk-serv-cant { width: 13%; }
+.tk-serv-mi { width: 24%; font-weight: 700; }
+
+/* =============== CAMPOS PARA COMPLETAR A MANO (inicio/término, medida/marca) =============== */
+.tk-fill {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  margin: 5px 0;
+  font-size: 10px;
+  color: #000;
+}
+.tk-fill > span:first-child { white-space: nowrap; }
+.tk-fill__line {
+  flex: 1;
+  border-bottom: 1px solid #000;
+  min-height: 13px;
+  text-align: center;
+  font-weight: 700;
+}
+
+@media print {
+  .tk-serv th,
+  .tk-serv td { border: 1px solid #000 !important; }
+  .tk-fill__line { border-bottom: 1px solid #000 !important; }
+}

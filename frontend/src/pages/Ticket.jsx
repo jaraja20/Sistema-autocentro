@@ -12,6 +12,15 @@ export default function Ticket({ servicio, onClose }) {
   const fechaStr = fecha.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: 'numeric' });
   const horaStr = fecha.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
 
+  // Si ya se registraron (reimpresión), se muestran; si no, quedan en blanco para completar a mano
+  const horaDe = (t) => {
+    const d = t?.toDate ? t.toDate() : (t instanceof Date ? t : null);
+    return d ? d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : '';
+  };
+  const inicioServStr = horaDe(servicio.timestamp_inicio_servicio);
+  const terminoStr = horaDe(servicio.timestamp_culminado);
+  const tieneRuedas = Array.isArray(servicio.ruedas) && servicio.ruedas.length > 0;
+
   return (
     <div className="tk-overlay" onClick={onClose} data-testid="ticket-modal">
       <div className="tk-modal" onClick={(e) => e.stopPropagation()}>
@@ -51,6 +60,16 @@ export default function Ticket({ servicio, onClose }) {
               <span>{servicio.prisma ? `Prisma: ${servicio.prisma}` : ''}</span>
             </div>
           )}
+
+          {/* Inicio / término de servicio (en blanco para completar a mano) */}
+          <div className="tk-fill">
+            <span>Inicio de servicio:</span>
+            <span className="tk-fill__line">{inicioServStr}</span>
+          </div>
+          <div className="tk-fill">
+            <span>Término de servicio:</span>
+            <span className="tk-fill__line">{terminoStr}</span>
+          </div>
 
           <div className="tk-divider tk-divider--dashed" />
 
@@ -96,22 +115,36 @@ export default function Ticket({ servicio, onClose }) {
 
           <div className="tk-divider tk-divider--dashed" />
 
-          {/* SERVICIO */}
+          {/* SERVICIO — con columna M.I. (mecánico instalador) por servicio */}
           <div className="tk-section-title">SERVICIOS / PRODUCTOS</div>
           {Array.isArray(servicio.items) && servicio.items.length > 0 ? (
-            servicio.items.map((it, i) => (
-              <div className="tk-line" key={i}>
-                <span className="tk-line__k">{it.codigo || '—'}</span>
-                <span className="tk-line__v">{it.descripcion}{it.detalle ? ` (${it.detalle})` : ''} x{it.cantidad}</span>
-              </div>
-            ))
+            <table className="tk-serv">
+              <thead>
+                <tr>
+                  <th className="tk-serv-cod">Cód.</th>
+                  <th>Descripción</th>
+                  <th className="tk-serv-cant">Cant.</th>
+                  <th className="tk-serv-mi">M.I.</th>
+                </tr>
+              </thead>
+              <tbody>
+                {servicio.items.map((it, i) => (
+                  <tr key={i}>
+                    <td className="tk-serv-cod">{it.codigo || '—'}</td>
+                    <td className="tk-serv-desc">{it.descripcion}{it.detalle ? ` (${it.detalle})` : ''}</td>
+                    <td className="tk-serv-cant">{it.cantidad}</td>
+                    <td className="tk-serv-mi">{it.mecanico || ' '}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           ) : (
             <div className="tk-line">
               <span className="tk-line__k">Detalle</span>
               <span className="tk-line__v">{servicio.servicio_nombre || '—'}</span>
             </div>
           )}
-          {Array.isArray(servicio.ruedas) && servicio.ruedas.length > 0 && (
+          {tieneRuedas && (
             <div className="tk-line">
               <span className="tk-line__k">Ruedas</span>
               <span className="tk-line__v">{nombresRuedas(servicio.tipo_orden, servicio.ruedas).join(', ')}</span>
@@ -122,6 +155,22 @@ export default function Ticket({ servicio, onClose }) {
               <span className="tk-line__k">Obs.</span>
               <span className="tk-line__v">{servicio.observaciones}</span>
             </div>
+          )}
+
+          {/* CUBIERTA COLOCADA — solo si hay ruedas; medida + marca a mano */}
+          {tieneRuedas && (
+            <>
+              <div className="tk-divider tk-divider--dashed" />
+              <div className="tk-section-title">CUBIERTA COLOCADA</div>
+              <div className="tk-fill">
+                <span>Medida:</span>
+                <span className="tk-fill__line" />
+              </div>
+              <div className="tk-fill">
+                <span>Marca:</span>
+                <span className="tk-fill__line" />
+              </div>
+            </>
           )}
 
           <div className="tk-divider tk-divider--dashed" />
@@ -181,8 +230,7 @@ export default function Ticket({ servicio, onClose }) {
             <div className="tk-firma"><span className="tk-firma__line" /><span className="tk-firma__lbl">Entregado por</span></div>
             <div className="tk-firma"><span className="tk-firma__line" /><span className="tk-firma__lbl">Recibido por</span></div>
             <div className="tk-firma"><span className="tk-firma__line" /><span className="tk-firma__lbl">Cajera</span></div>
-            <div className="tk-firma"><span className="tk-firma__line" /><span className="tk-firma__lbl">Mecánico instalador</span></div>
-            <div className="tk-firma tk-firma--full"><span className="tk-firma__line" /><span className="tk-firma__lbl">Cliente</span></div>
+            <div className="tk-firma"><span className="tk-firma__line" /><span className="tk-firma__lbl">Cliente</span></div>
           </div>
 
           <div className="tk-divider tk-divider--dashed" />
