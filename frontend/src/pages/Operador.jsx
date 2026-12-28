@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { db } from '../firebase/config';
-import { collection, addDoc, getDocs, query, where, onSnapshot, doc, updateDoc, deleteDoc, runTransaction } from 'firebase/firestore';
+import { collection, addDoc, getDoc, getDocs, query, where, orderBy, limit, onSnapshot, doc, updateDoc, deleteDoc, runTransaction } from 'firebase/firestore';
 import { borrarAnuncio } from '../lib/voz';
 
 // Documento contador para asignar el N° de ticket de forma atómica.
@@ -83,11 +83,16 @@ export default function Operador() {
 
   const cargarNumeroSiguiente = async () => {
     try {
-      const querySnapshot = await getDocs(collection(db, 'servicios'));
-      const maxNumero = querySnapshot.docs
-        .filter(d => d.id !== CONTADOR_ID)
-        .reduce((max, d) => Math.max(max, d.data().numero || 0), 0);
-      maxConocidoRef.current = maxNumero;
+      // Antes se leía TODA la colección (cientos de tickets por cada carga de página)
+      // y eso agotaba la cuota diaria gratuita de Firestore. Ahora: 1 sola lectura.
+      const c = await getDoc(doc(db, 'servicios', CONTADOR_ID));
+      let maxNumero = (c.exists() && typeof c.data().ultimo === 'number') ? c.data().ultimo : null;
+      if (maxNumero === null) {
+        // Sin contador (base nueva): tomar solo el ticket con el N° más alto
+        const ult = await getDocs(query(collection(db, 'servicios'), orderBy('numero', 'desc'), limit(1)));
+        maxNumero = ult.empty ? 0 : (ult.docs[0].data().numero || 0);
+      }
+      maxConocidoRef.current = Math.max(maxConocidoRef.current, maxNumero);
       setNumero(maxNumero + 1);
     } catch (error) { console.error('Error:', error); }
   };
@@ -240,7 +245,11 @@ export default function Operador() {
       limpiarFormulario();
     } catch (error) {
       console.error('Error:', error);
-      alert('Error al guardar servicio');
+      alert(error?.code === 'resource-exhausted'
+        ? 'No se pudo guardar: se agotó la cuota diaria gratuita de Firebase.\nAvisá a sistemas.'
+        : error?.code === 'unavailable'
+          ? 'No se pudo guardar: sin conexión con el servidor. Revisá internet y probá de nuevo.'
+          : `Error al guardar servicio (${error?.code || error?.message || 'desconocido'})`);
     } finally {
       setGuardando(false);
     }
