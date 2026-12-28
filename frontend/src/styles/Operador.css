@@ -6,144 +6,145 @@
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background:
-    radial-gradient(1200px 400px at 10% -10%, rgba(200, 16, 46, 0.06), transparent 60%),
-    radial-gradient(800px 400px at 100% 0%, rgba(200, 16, 46, 0.04), transparent 60%),
-    var(--paper);
+  background: #f5f5f7;
 }
 
-/* ===== HEADER ===== */
+/* ===== HEADER — barra de app limpia (estilo iOS, identidad Nasser) =====
+   Fondo blanco liso, sin degradés metálicos ni vidrio. Una franja roja
+   finita arriba como único acento de marca. */
 .op-header {
-  background: linear-gradient(180deg, #0a0a0f 0%, #16161e 100%);
-  color: #fff;
+  background: #fff;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
   position: relative;
-  overflow: hidden;
 }
-
 .op-header::before {
   content: '';
   position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(circle at 15% 30%, rgba(200, 16, 46, 0.25) 0%, transparent 50%),
-    radial-gradient(circle at 85% 70%, rgba(200, 16, 46, 0.12) 0%, transparent 45%);
-  pointer-events: none;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 3px;
+  background: var(--nasser-red);
 }
 
 .op-header__inner {
   max-width: 1600px;
   margin: 0 auto;
-  padding: 24px 32px;
+  padding: 16px 32px 14px;
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
-  gap: 40px;
-  position: relative;
-  z-index: 1;
+  gap: 32px;
 }
 
-.op-header .nasser-brand__tag { color: #fff; }
-.op-header .nasser-brand__mark { background: #fff; }
-
-.op-header__center {
+/* Marca: logo oficial + nombre de la vista */
+.op-brand {
   display: flex;
-  gap: 14px;
-  justify-content: center;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
 }
-
-.op-metric {
-  min-width: 100px;
-  padding: 12px 20px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 12px;
-  backdrop-filter: blur(10px);
-  text-align: center;
-  transition: all 0.25s ease;
-}
-
-.op-metric:hover {
-  background: rgba(255, 255, 255, 0.08);
-  transform: translateY(-2px);
-}
-
-.op-metric--ready {
-  border-color: rgba(200, 16, 46, 0.35);
-  background: linear-gradient(180deg, rgba(200, 16, 46, 0.16) 0%, rgba(200, 16, 46, 0.06) 100%);
-}
-
-.op-metric__num {
+.op-brand__logo {
+  height: 42px;
+  width: auto;
   display: block;
+  flex-shrink: 0;
+}
+.op-brand__divider {
+  width: 1px;
+  height: 34px;
+  background: rgba(0, 0, 0, 0.1);
+  flex-shrink: 0;
+}
+.op-brand__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.op-brand__title {
   font-family: var(--font-display);
-  font-size: 1.8rem;
   font-weight: 700;
+  font-size: 1.08rem;
+  color: var(--ink);
+  letter-spacing: -0.3px;
+  white-space: nowrap;
+}
+.op-brand__sub {
+  font-size: 0.8rem;
+  color: var(--steel);
+  white-space: nowrap;
+}
+
+/* Contadores: control segmentado estilo iOS */
+.op-header__center {
+  justify-self: center;
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  background: #f2f2f4;
+  border-radius: 14px;
+}
+.op-metric {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(16, 16, 24, 0.06);
+}
+.op-metric__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.op-metric--wait .op-metric__dot { background: #2563eb; }
+.op-metric--proc .op-metric__dot { background: var(--amber); }
+.op-metric--ready .op-metric__dot { background: var(--emerald); }
+.op-metric__num {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.12rem;
   line-height: 1;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
 }
-.op-metric--ready .op-metric__num { color: #ff4d6d; }
-
 .op-metric__lbl {
-  display: block;
-  font-size: 0.7rem;
+  font-size: 0.78rem;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 2px;
-  color: rgba(255, 255, 255, 0.6);
-  margin-top: 4px;
+  color: var(--steel);
+  white-space: nowrap;
 }
 
+/* Botones de la barra */
 .op-header__actions {
   display: flex;
-  gap: 10px;
+  gap: 8px;
 }
-
 .op-link {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 18px;
-  color: rgba(255, 255, 255, 0.85);
-  text-decoration: none;
-  font-weight: 600;
-  font-size: 0.9rem;
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  padding: 9px 16px;
   border-radius: 999px;
-  transition: all 0.25s ease;
-  background: rgba(255, 255, 255, 0.03);
+  font-weight: 600;
+  font-size: 0.88rem;
+  color: var(--ink);
+  background: #f2f2f4;
+  text-decoration: none;
+  transition: background 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+  white-space: nowrap;
 }
-
-.op-link:hover {
-  background: rgba(255, 255, 255, 0.08);
-  transform: translateY(-1px);
-}
-
-.op-link__dot {
-  width: 6px;
-  height: 6px;
-  background: #fff;
-  border-radius: 50%;
-}
-
+.op-link:hover { background: #e8e8eb; }
+.op-link:active { transform: scale(0.97); }
 .op-link--primary {
   background: var(--nasser-red);
-  border-color: var(--nasser-red);
   color: #fff;
-  box-shadow: var(--shadow-red);
+  box-shadow: 0 4px 12px rgba(200, 16, 46, 0.25);
 }
-
-.op-link--primary:hover {
-  background: #e11c3f;
-  border-color: #e11c3f;
-}
-
-/* Franja racing checkered */
-.op-header__checker {
-  height: 6px;
-  background-image: repeating-linear-gradient(
-    90deg,
-    #000 0 14px,
-    #fff 14px 28px
-  );
-}
+.op-link--primary:hover { background: var(--nasser-red-deep); }
 
 /* ===== MAIN ===== */
 .op-main {
@@ -504,7 +505,20 @@
 }
 
 /* ===== SERVICIOS ACTIVOS ===== */
-.op-services { padding: 28px; height: 100%; display: flex; flex-direction: column; }
+/* La columna derecha queda fija y con su propio scroll interno,
+   así la lista no empuja la página ni ocupa espacio de más. */
+.op-col--list {
+  position: sticky;
+  top: 16px;
+  align-self: start;
+  max-height: calc(100vh - 32px);
+}
+.op-services {
+  padding: 22px 22px 16px;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 32px);
+}
 
 .op-services__head {
   display: flex;
@@ -574,100 +588,277 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  overflow-y: auto;
-  max-height: calc(100vh - 320px);
-  padding-right: 4px;
+  padding: 10px 4px 4px 2px;
 }
 
+/* ===== BUSCADOR DE SERVICIOS ===== */
+.op-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.op-search__icon {
+  position: absolute;
+  left: 14px;
+  color: var(--mist);
+  pointer-events: none;
+}
+.op-search input {
+  width: 100%;
+  padding: 12px 40px 12px 42px;
+  border: 1.5px solid var(--cloud);
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 0.92rem;
+  color: var(--ink);
+  background: var(--pure);
+  transition: all 0.2s ease;
+}
+.op-search input:focus {
+  outline: none;
+  border-color: var(--nasser-red);
+  box-shadow: 0 0 0 4px rgba(200, 16, 46, 0.12);
+}
+.op-search input::placeholder { color: var(--mist); }
+.op-search__clear {
+  position: absolute;
+  right: 10px;
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: var(--paper-warm);
+  color: var(--steel);
+  border-radius: 50%;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s ease;
+}
+.op-search__clear:hover { background: var(--nasser-red); color: #fff; }
+
+/* ===== GRUPOS PLEGABLES POR ESTADO ===== */
+.op-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+  padding-right: 6px;
+  margin-right: -6px;
+}
+/* Scrollbar discreto */
+.op-groups::-webkit-scrollbar { width: 8px; }
+.op-groups::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.14); border-radius: 8px; }
+.op-groups::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,0.24); }
+
+.op-group {
+  border: 1px solid rgba(0, 0, 0, 0.05);
+  border-radius: 18px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.6);
+  box-shadow: 0 1px 2px rgba(16, 16, 24, 0.04);
+  /* Clave: el grupo NUNCA se encoge; si no entra, el contenedor hace scroll.
+     (Sin esto el flex aplastaba el grupo y recortaba el encabezado.) */
+  flex-shrink: 0;
+}
+
+.op-group__head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 15px 16px;
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+  transition: background 0.15s ease;
+}
+.op-group--pendiente .op-group__head { background: linear-gradient(180deg, rgba(37,99,235,0.10), rgba(37,99,235,0.05)); }
+.op-group--en_proceso .op-group__head { background: linear-gradient(180deg, rgba(240,160,20,0.12), rgba(240,160,20,0.05)); }
+.op-group--culminado .op-group__head { background: linear-gradient(180deg, rgba(10,143,90,0.10), rgba(10,143,90,0.05)); }
+.op-group__head:hover { filter: brightness(0.98); }
+
+.op-group__chevron {
+  font-size: 0.85rem;
+  color: var(--steel);
+  transition: transform 0.2s ease;
+  display: inline-flex;
+  width: 16px;
+  justify-content: center;
+}
+.op-group__chevron[data-open="true"] { transform: rotate(90deg); }
+
+.op-group__dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.op-group--pendiente .op-group__dot { background: #2563eb; }
+.op-group--en_proceso .op-group__dot { background: var(--amber); }
+.op-group--culminado .op-group__dot { background: var(--emerald); }
+
+.op-group__label {
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--ink);
+  flex: 1;
+}
+
+.op-group__count {
+  min-width: 26px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+.op-group--pendiente .op-group__count { background: #2563eb; }
+.op-group--en_proceso .op-group__count { background: var(--amber); }
+.op-group--culminado .op-group__count { background: var(--emerald); }
+
+.op-group .op-services__list { padding: 10px 10px 12px; }
+
+/* ---- Fila de servicio: estilo app iOS con identidad Nasser ---- */
 .op-srv {
   display: grid;
-  grid-template-columns: 80px 1fr auto;
-  gap: 18px;
+  grid-template-columns: 54px minmax(0, 1fr) auto;
+  gap: 14px;
   align-items: center;
-  padding: 16px 18px;
+  padding: 11px 14px;
   background: #fff;
-  border: 1px solid var(--cloud);
-  border-radius: 12px;
-  transition: all 0.25s ease;
+  border: 1px solid rgba(0, 0, 0, 0.05);
+  border-radius: 16px;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
   position: relative;
   overflow: hidden;
   cursor: pointer;
+  box-shadow: 0 1px 2px rgba(16, 16, 24, 0.04);
+  flex-shrink: 0; /* la fila nunca se aplasta */
 }
 
 .op-srv::before {
   content: '';
   position: absolute;
   left: 0;
-  top: 0;
-  bottom: 0;
+  top: 8px;
+  bottom: 8px;
   width: 4px;
+  border-radius: 0 4px 4px 0;
   background: var(--cloud);
   transition: background 0.2s ease;
 }
 
+.op-srv--pendiente::before { background: #2563eb; }
 .op-srv--en_proceso::before { background: var(--amber); }
 .op-srv--culminado::before { background: var(--emerald); }
 .op-srv--entregado { opacity: 0.55; }
 .op-srv--entregado::before { background: var(--mist); }
 
 .op-srv:hover {
-  border-color: rgba(200, 16, 46, 0.25);
-  box-shadow: var(--shadow-soft);
+  border-color: rgba(200, 16, 46, 0.22);
+  box-shadow: 0 8px 22px rgba(16, 16, 24, 0.10);
+  transform: translateY(-1px);
 }
+.op-srv:active { transform: translateY(0) scale(0.995); }
 
+/* Número como "chip" iOS */
 .op-srv__num {
   font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1.8rem;
+  font-weight: 800;
+  font-size: 1.05rem;
   color: var(--ink);
   line-height: 1;
+  height: 44px;
+  border-radius: 12px;
   display: flex;
-  align-items: baseline;
+  align-items: center;
+  justify-content: center;
+  background: var(--paper-warm);
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.5px;
 }
+.op-srv--pendiente .op-srv__num { background: rgba(37, 99, 235, 0.10); color: #1d4ed8; }
+.op-srv--en_proceso .op-srv__num { background: var(--amber-soft); color: #92600a; }
+.op-srv--culminado .op-srv__num { background: var(--emerald-soft); color: #076a43; }
 
 .op-srv__hash {
-  font-size: 0.9rem;
-  color: var(--nasser-red);
-  margin-right: 2px;
+  font-size: 0.72rem;
+  opacity: 0.6;
+  margin-right: 1px;
 }
 
-.op-srv__body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.op-srv__body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 
 .op-srv__client {
   display: flex;
-  align-items: baseline;
-  gap: 12px;
-  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
 }
 
 .op-srv__client strong {
   font-weight: 700;
   color: var(--ink);
-  font-size: 1rem;
+  font-size: 0.95rem;
+  letter-spacing: -0.2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
 }
-
-.op-srv__plate {
-  font-family: var(--font-mono);
-  font-weight: 700;
-  font-size: 0.78rem;
-  padding: 2px 8px;
-  background: var(--paper-warm);
-  color: var(--ink);
-  border-radius: 4px;
-  letter-spacing: 1px;
-  border: 1px solid var(--cloud);
-}
+.op-srv__client .lp { flex-shrink: 0; }
 
 .op-srv__meta {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   color: var(--steel);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
+.op-srv__meta > span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.op-srv__nota { color: var(--nasser-red); font-weight: 600; flex-shrink: 0; }
 
-.op-srv__dot { color: var(--mist); }
+.op-srv__dot { color: var(--mist); flex-shrink: 0; }
+
+/* Acciones a la derecha */
+.op-srv__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.op-srv__icons { display: flex; gap: 6px; }
+.op-icon-btn {
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  border: 1px solid var(--cloud);
+  background: #fff;
+  color: var(--steel);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.op-icon-btn--edit:hover { border-color: #2563eb; color: #2563eb; background: rgba(37,99,235,0.06); }
+.op-icon-btn--del:hover { border-color: var(--nasser-red); color: var(--nasser-red); background: rgba(200,16,46,0.06); }
 
 .op-srv__state {
   display: inline-flex;
@@ -737,34 +928,88 @@
   margin-top: 20px;
 }
 
+/* ===== LAVADO DE CARA ESTILO iOS (identidad Nasser) ===== */
+.op-card { border-radius: 22px; border-color: rgba(0, 0, 0, 0.05); }
+
+/* Campos "rellenos" como en iOS: fondo gris suave, sin borde duro */
+.op-input-group input,
+.op-input-group select,
+.op-input-group textarea {
+  background: #f4f3f1;
+  border: 1.5px solid transparent;
+  border-radius: 12px;
+}
+.op-input-group input:hover:not(:disabled),
+.op-input-group textarea:hover { background: #efede9; }
+.op-input-group input:focus,
+.op-input-group select:focus,
+.op-input-group textarea:focus {
+  background: #fff;
+  border-color: var(--nasser-red);
+  box-shadow: 0 0 0 4px rgba(200, 16, 46, 0.12);
+}
+
+/* Buscador tipo iOS: relleno, redondeado */
+.op-search input {
+  background: #f1f0ee;
+  border-color: transparent;
+  border-radius: 14px;
+}
+.op-search input:focus { background: #fff; }
+
 /* ===== RESPONSIVE ===== */
 @media (max-width: 1200px) {
   .op-main { grid-template-columns: 1fr; }
-  .op-services__list { max-height: none; }
+  /* En una sola columna la lista deja de ser fija, pero mantiene
+     su propio scroll con altura acotada */
+  .op-col--list { position: static; max-height: none; }
+  .op-services { max-height: 82vh; }
+}
+
+/* Notebooks angostas: los contadores pasan a una segunda fila */
+@media (max-width: 1240px) {
+  .op-header__inner { grid-template-columns: 1fr auto; row-gap: 12px; }
+  .op-header__center { grid-column: 1 / -1; grid-row: 2; justify-self: stretch; display: flex; }
+  .op-metric { flex: 1; justify-content: center; }
+}
+
+/* Celular: logo más chico y botones solo con ícono */
+@media (max-width: 640px) {
+  .op-brand { gap: 12px; }
+  .op-brand__logo { height: 32px; }
+  .op-brand__divider { height: 28px; }
+  .op-brand__title { font-size: 0.95rem; }
+  .op-brand__sub { font-size: 0.72rem; }
+  .op-brand__date { display: none; }
+  .op-link { padding: 10px; }
+  .op-link__txt { display: none; }
 }
 
 @media (max-width: 900px) {
-  .op-header__inner {
-    grid-template-columns: 1fr;
-    gap: 20px;
-    padding: 20px;
-  }
-  .op-header__center { justify-content: flex-start; }
-  .op-header__actions { justify-content: flex-start; }
+  .op-header__inner { padding: 14px 16px 12px; gap: 12px; }
+  .op-metric { flex-direction: column; gap: 3px; padding: 8px 6px; }
+  .op-metric__dot { display: none; }
+  .op-metric__lbl { font-size: 0.7rem; }
   .op-main { padding: 16px; }
   .op-form, .op-services { padding: 20px; }
   .op-row-2 { grid-template-columns: 1fr; }
   .op-srv {
-    grid-template-columns: auto 1fr;
+    grid-template-columns: 46px 1fr;
     grid-template-areas:
       'num body'
-      'state actions';
-    gap: 12px;
+      'actions actions';
+    gap: 10px 12px;
   }
-  .op-srv__num { grid-area: num; font-size: 1.4rem; }
+  .op-srv__num { grid-area: num; height: 40px; align-self: start; }
   .op-srv__body { grid-area: body; }
-  .op-srv__state { grid-area: state; justify-self: start; }
-  .op-srv__actions { grid-area: actions; justify-self: end; }
+  .op-srv__actions { grid-area: actions; justify-content: flex-end; }
+  /* En celular: nombre completo (puede ocupar 2 líneas) y la chapa debajo */
+  .op-srv__client { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .op-srv__client strong { white-space: normal; overflow: visible; }
+  .op-srv__meta { flex-wrap: wrap; white-space: normal; row-gap: 2px; }
+  .op-srv__meta > span { white-space: normal; }
+  .op-srv__meta { column-gap: 12px; }
+  .op-srv__dot { display: none; }
 }
 
 .op-input-group textarea {
@@ -789,7 +1034,6 @@
 /* ===== ABONO / EDICIÓN / ESTADO PENDIENTE (agregado) ===== */
 
 /* Métrica "Esperando abono" en el header */
-.op-metric--wait .op-metric__num { color: #2563eb; }
 
 /* Estado pendiente (esperando abono) en las tarjetas */
 .op-srv--pendiente::before { background: #2563eb; }
@@ -799,31 +1043,24 @@
 }
 .op-srv__state--pendiente .op-srv__pulse { background: #2563eb; animation: pulse-dot 1.8s infinite; }
 
-/* Acciones dentro de la tarjeta de servicio */
-.op-srv__actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 6px;
-  flex-wrap: wrap;
-}
-
 .op-abono {
-  padding: 5px 12px;
+  padding: 9px 16px;
   border-radius: 999px;
   font-family: inherit;
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   font-weight: 700;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.2px;
   cursor: pointer;
   border: 1.5px solid transparent;
   transition: all 0.18s ease;
+  white-space: nowrap;
 }
 .op-abono--falta {
-  background: rgba(200, 16, 46, 0.08);
-  color: var(--nasser-red);
-  border-color: rgba(200, 16, 46, 0.25);
+  background: linear-gradient(135deg, var(--nasser-red) 0%, var(--nasser-red-deep) 100%);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(200, 16, 46, 0.28);
 }
-.op-abono--falta:hover { background: rgba(200, 16, 46, 0.14); }
+.op-abono--falta:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(200, 16, 46, 0.38); }
 .op-abono--ok {
   background: rgba(10, 143, 90, 0.10);
   color: var(--emerald);
@@ -919,3 +1156,85 @@
 .op-srv__edit,
 .op-srv__del { flex-shrink: 0; white-space: nowrap; }
 .op-srv__state { flex-shrink: 0; white-space: nowrap; align-self: start; }
+
+/* =====================================================================
+   FORMULARIO — estilo app iOS (identidad Nasser)
+   Va al final y con prefijo .op-form para que gane y para no tocar
+   los mismos componentes en el tablero del Jefe, Historial o Ticket.
+   ===================================================================== */
+
+/* Recuadro del N° de ticket: suave, sin degradé ni brillo */
+.op-ticket-preview {
+  background: rgba(200, 16, 46, 0.07);
+  border: 1px solid rgba(200, 16, 46, 0.16);
+  color: var(--nasser-red);
+  box-shadow: none;
+  border-radius: 14px;
+  padding: 10px 18px;
+}
+.op-ticket-preview__lbl { opacity: 1; font-size: 0.62rem; letter-spacing: 1.6px; white-space: nowrap; }
+.op-ticket-preview__num { color: var(--ink); font-size: 1.7rem; }
+
+.op-form__head { border-bottom: 1px solid rgba(0, 0, 0, 0.06); }
+
+/* Títulos de sección limpios, sin subrayado */
+.op-fieldset__label {
+  border-bottom: none;
+  padding-bottom: 0;
+  font-size: 0.68rem;
+  letter-spacing: 1.8px;
+}
+.op-form .os-tipo { margin-bottom: 18px; }
+
+/* Todos los campos con el mismo relleno gris neutro */
+.op-form .op-input-group input,
+.op-form .op-input-group select,
+.op-form .op-input-group textarea,
+.op-form .os-combo input,
+.op-search input {
+  background: #f3f3f5;
+  border: 1.5px solid transparent;
+  border-radius: 12px;
+}
+.op-form .op-input-group input:hover:not(:disabled),
+.op-form .op-input-group textarea:hover,
+.op-form .os-combo input:hover,
+.op-search input:hover { background: #ececef; }
+.op-form .op-input-group input:focus,
+.op-form .op-input-group select:focus,
+.op-form .op-input-group textarea:focus,
+.op-form .os-combo input:focus,
+.op-search input:focus {
+  background: #fff;
+  border-color: var(--nasser-red);
+  box-shadow: 0 0 0 4px rgba(200, 16, 46, 0.12);
+}
+.op-form .op-input-group input:disabled { background: #f7f7f8; color: var(--mist); }
+
+/* Chips de opción (Auto/Camioneta, PY/BR/ARG) */
+.op-form .os-chips button { border-color: transparent; background: #f3f3f5; }
+.op-form .os-chips button:hover { background: #ececef; }
+.op-form .os-chips button.is-active {
+  background: rgba(200, 16, 46, 0.08);
+  border-color: var(--nasser-red);
+  color: var(--nasser-red);
+}
+
+/* Selector de ruedas con fondo neutro */
+.op-form .os-ruedas { background: #f7f7f8; border-radius: 16px; }
+
+/* Botón principal: rojo sólido con sombra sutil */
+.op-btn-submit {
+  background: var(--nasser-red);
+  border-radius: 14px;
+  box-shadow: 0 6px 16px rgba(200, 16, 46, 0.22);
+}
+.op-btn-submit:hover {
+  background: var(--nasser-red-deep);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px rgba(200, 16, 46, 0.28);
+}
+
+/* Últimos tickets con fondo neutro */
+.op-history__row { background: #f6f6f7; }
+.op-history__row:hover { background: #efeff1; }

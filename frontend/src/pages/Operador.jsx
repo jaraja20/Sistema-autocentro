@@ -8,7 +8,6 @@ import { borrarAnuncio } from '../lib/voz';
 // invisible para las demás consultas porque no tiene estado ni timestamp.
 const CONTADOR_ID = '_contador_tickets';
 import Ticket from './Ticket';
-import NasserBrand from '../components/NasserBrand';
 import LicensePlate, { esChapaBrasil } from '../components/LicensePlate';
 import BuscadorServicios from '../components/BuscadorServicios';
 import SelectorRuedas from '../components/SelectorRuedas';
@@ -42,6 +41,10 @@ export default function Operador() {
   const [filtroOperador, setFiltroOperador] = useState('');
   const [mostrarDropOperador, setMostrarDropOperador] = useState(false);
   const refDropOperador = useRef(null);
+
+  // Panel de servicios activos: buscador + secciones plegables por estado
+  const [busqueda, setBusqueda] = useState('');
+  const [colapsados, setColapsados] = useState({});
 
   useEffect(() => {
     cargarOperadores();
@@ -301,25 +304,102 @@ export default function Operador() {
   const contadorPendientes = servicios.filter(s => s.estado === 'pendiente').length;
   const contadorEnProceso = servicios.filter(s => s.estado === 'en_proceso').length;
   const contadorListos = servicios.filter(s => s.estado === 'culminado').length;
+  const fechaHoy = new Date().toLocaleDateString('es-PY', { weekday: 'long', day: 'numeric', month: 'long' });
   const numeroMostrado = editandoId ? (servicios.find(s => s.id === editandoId)?.numero ?? '—') : numero;
+
+  // ----- Panel de servicios activos: búsqueda + secciones plegables -----
+  const GRUPOS = [
+    { estado: 'pendiente', label: 'Esperando abono' },
+    { estado: 'en_proceso', label: 'En proceso' },
+    { estado: 'culminado', label: 'Listos' },
+  ];
+  const q = busqueda.trim().toLowerCase();
+  const coincide = (s) => !q || [s.cliente, s.chapa, s.nota_pedido, s.servicio_nombre, s.operador_nombre, s.numero]
+    .some(v => String(v ?? '').toLowerCase().includes(q));
+  const serviciosFiltrados = servicios.filter(coincide);
+  const porEstado = (estado) => serviciosFiltrados
+    .filter(s => s.estado === estado)
+    .sort((a, b) => a.numero - b.numero);
+  const toggleGrupo = (estado) => setColapsados(c => ({ ...c, [estado]: !c[estado] }));
+
+  // Tarjeta compacta de un servicio (densa, el abono siempre visible)
+  const renderTarjeta = (srv) => (
+    <div
+      key={srv.id}
+      className={`op-srv op-srv--${srv.estado}${srv.abonado ? ' is-abonado' : ''}`}
+      data-testid={`srv-${srv.numero}`}
+      onClick={() => reabrirTicket(srv)}
+      role="button"
+      tabIndex={0}
+      title="Ver ticket"
+    >
+      <div className="op-srv__num">
+        <span className="op-srv__hash">#</span>
+        {srv.numero}
+      </div>
+      <div className="op-srv__body">
+        <div className="op-srv__client">
+          <strong title={srv.cliente}>{srv.cliente}</strong>
+          <LicensePlate value={srv.chapa} pais={srv.pais_chapa} size="sm" />
+        </div>
+        <div className="op-srv__meta">
+          {srv.nota_pedido && <><span className="op-srv__nota">Nota {srv.nota_pedido}</span><span className="op-srv__dot">·</span></>}
+          <span>{srv.servicio_nombre}</span>
+          <span className="op-srv__dot">·</span>
+          <span>{srv.operador_nombre}</span>
+        </div>
+      </div>
+      <div className="op-srv__actions" onClick={(e) => e.stopPropagation()}>
+        <button
+          type="button"
+          className={`op-abono ${srv.abonado ? 'op-abono--ok' : 'op-abono--falta'}`}
+          onClick={() => toggleAbonado(srv)}
+          data-testid={`btn-abono-${srv.numero}`}
+          title={srv.abonado ? 'Abonado — tocar para desmarcar' : 'Marcar como abonado (caja selló el ticket)'}
+        >
+          {srv.abonado ? '✓ Abonado' : 'Falta abono'}
+        </button>
+        <div className="op-srv__icons">
+          {srv.estado !== 'entregado' && (
+            <button type="button" className="op-icon-btn op-icon-btn--edit" onClick={() => editarServicio(srv)} data-testid={`btn-editar-${srv.numero}`} title="Editar orden">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
+            </button>
+          )}
+          <button type="button" className="op-icon-btn op-icon-btn--del" onClick={() => eliminarServicio(srv)} data-testid={`btn-eliminar-${srv.numero}`} title="Eliminar ticket">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
 
   return (
     <div className="op-page">
-      {/* HEADER */}
+      {/* HEADER — barra de app limpia (estilo iOS, identidad Nasser) */}
       <header className="op-header" data-testid="operador-header">
         <div className="op-header__inner">
-          <NasserBrand subtitle="Panel de Vendedor" variant="dark" />
+          <div className="op-brand">
+            <img src="/logos/nasser-logo.png" alt="Nasser Cubiertas" className="op-brand__logo" />
+            <span className="op-brand__divider" aria-hidden="true" />
+            <div className="op-brand__meta">
+              <span className="op-brand__title">Panel de Vendedor</span>
+              <span className="op-brand__sub">Autocentro<span className="op-brand__date"> · {fechaHoy}</span></span>
+            </div>
+          </div>
 
-          <div className="op-header__center">
+          <div className="op-header__center" data-testid="metricas">
             <div className="op-metric op-metric--wait">
+              <span className="op-metric__dot" />
               <span className="op-metric__num">{contadorPendientes}</span>
               <span className="op-metric__lbl">Esperando abono</span>
             </div>
-            <div className="op-metric">
+            <div className="op-metric op-metric--proc">
+              <span className="op-metric__dot" />
               <span className="op-metric__num">{contadorEnProceso}</span>
               <span className="op-metric__lbl">En proceso</span>
             </div>
             <div className="op-metric op-metric--ready">
+              <span className="op-metric__dot" />
               <span className="op-metric__num">{contadorListos}</span>
               <span className="op-metric__lbl">Listos</span>
             </div>
@@ -327,17 +407,15 @@ export default function Operador() {
 
           <div className="op-header__actions">
             <a href="/admin" className="op-link" data-testid="link-admin">
-              <span className="op-link__dot" /> Admin
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" /></svg>
+              <span className="op-link__txt">Admin</span>
             </a>
             <a href="/pantalla?auto=true" target="_blank" rel="noreferrer" className="op-link op-link--primary" data-testid="link-pantalla">
-              Pantalla TV
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                <path d="M7 17L17 7M17 7H7M17 7V17" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="4" width="20" height="13" rx="2" /><path d="M8 21h8M12 17v4" /></svg>
+              <span className="op-link__txt">Pantalla TV</span>
             </a>
           </div>
         </div>
-        <div className="op-header__checker" />
       </header>
 
       {/* MAIN */}
@@ -548,9 +626,26 @@ export default function Operador() {
             <div className="op-services__head">
               <div>
                 <h2>Servicios activos</h2>
-                <p>El jefe de autocentro los marca como listos</p>
+                <p>Buscá un ticket o abrí cada sección para marcar el abono</p>
               </div>
               <div className="op-live-dot"><span /> LIVE</div>
+            </div>
+
+            {/* Buscador */}
+            <div className="op-search">
+              <svg className="op-search__icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="11" cy="11" r="8" /><path d="m21 21-4.3-4.3" />
+              </svg>
+              <input
+                type="text"
+                placeholder="Buscar por cliente, chapa, nota, vendedor o N°…"
+                value={busqueda}
+                onChange={(e) => setBusqueda(e.target.value)}
+                data-testid="input-buscar-activos"
+              />
+              {busqueda && (
+                <button type="button" className="op-search__clear" onClick={() => setBusqueda('')} title="Limpiar">×</button>
+              )}
             </div>
 
             {servicios.length === 0 ? (
@@ -561,59 +656,40 @@ export default function Operador() {
                 <p>No hay servicios activos</p>
                 <span>Los tickets aparecerán aquí en tiempo real</span>
               </div>
+            ) : serviciosFiltrados.length === 0 ? (
+              <div className="op-empty">
+                <p>Sin resultados para “{busqueda}”</p>
+                <span>Probá con otro nombre, chapa o número</span>
+              </div>
             ) : (
-              <div className="op-services__list">
-                {servicios.sort((a, b) => a.numero - b.numero).map(srv => (
-                  <div
-                    key={srv.id}
-                    className={`op-srv op-srv--${srv.estado}`}
-                    data-testid={`srv-${srv.numero}`}
-                    onClick={() => reabrirTicket(srv)}
-                    role="button"
-                    tabIndex={0}
-                    title="Ver ticket"
-                  >
-                    <div className="op-srv__num">
-                      <span className="op-srv__hash">#</span>
-                      {srv.numero}
+              <div className="op-groups" data-testid="grupos-servicios">
+                {GRUPOS.map(({ estado, label }) => {
+                  const lista = porEstado(estado);
+                  if (lista.length === 0) return null;
+                  // Al buscar, siempre abierto; si no, respeta el plegado manual
+                  const abierto = q ? true : !colapsados[estado];
+                  return (
+                    <div key={estado} className={`op-group op-group--${estado}`}>
+                      <button
+                        type="button"
+                        className="op-group__head"
+                        onClick={() => toggleGrupo(estado)}
+                        data-testid={`grupo-${estado}`}
+                        aria-expanded={abierto}
+                      >
+                        <span className="op-group__chevron" data-open={abierto}>▸</span>
+                        <span className="op-group__dot" />
+                        <span className="op-group__label">{label}</span>
+                        <span className="op-group__count">{lista.length}</span>
+                      </button>
+                      {abierto && (
+                        <div className="op-services__list">
+                          {lista.map(renderTarjeta)}
+                        </div>
+                      )}
                     </div>
-                    <div className="op-srv__body">
-                      <div className="op-srv__client">
-                        <strong>{srv.cliente}</strong>
-                        <LicensePlate value={srv.chapa} pais={srv.pais_chapa} size="sm" />
-                      </div>
-                      <div className="op-srv__meta">
-                        {srv.nota_pedido && <><span>Nota de pedido {srv.nota_pedido}</span><span className="op-srv__dot">·</span></>}
-                        <span>{srv.servicio_nombre}</span>
-                        <span className="op-srv__dot">·</span>
-                        <span>{srv.operador_nombre}</span>
-                      </div>
-                      <div className="op-srv__actions" onClick={(e) => e.stopPropagation()}>
-                        <button
-                          type="button"
-                          className={`op-abono ${srv.abonado ? 'op-abono--ok' : 'op-abono--falta'}`}
-                          onClick={() => toggleAbonado(srv)}
-                          data-testid={`btn-abono-${srv.numero}`}
-                          title={srv.abonado ? 'Abonado — tocar para desmarcar' : 'Marcar como abonado (caja selló el ticket)'}
-                        >
-                          {srv.abonado ? '✓ Abonado' : 'Falta abono'}
-                        </button>
-                        {srv.estado !== 'entregado' && (
-                          <button type="button" className="op-srv__edit" onClick={() => editarServicio(srv)} data-testid={`btn-editar-${srv.numero}`}>
-                            Editar
-                          </button>
-                        )}
-                        <button type="button" className="op-srv__del" onClick={() => eliminarServicio(srv)} data-testid={`btn-eliminar-${srv.numero}`}>
-                          Eliminar
-                        </button>
-                      </div>
-                    </div>
-                    <div className={`op-srv__state op-srv__state--${srv.estado}`}>
-                      <span className="op-srv__pulse" />
-                      {estadoLabel[srv.estado]}
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
