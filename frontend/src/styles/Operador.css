@@ -1238,3 +1238,9 @@
 /* Últimos tickets con fondo neutro */
 .op-history__row { background: #f6f6f7; }
 .op-history__row:hover { background: #efeff1; }
+
+/* Sección de respaldo "Otros" (estados no previstos) */
+.op-group--otros .op-group__head { background: #f3f3f5; }
+.op-group--otros .op-group__dot,
+.op-group--otros .op-group__count { background: var(--steel); }
+.op-srv--otros::before { background: var(--steel); }

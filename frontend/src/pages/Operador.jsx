@@ -312,13 +312,18 @@ export default function Operador() {
     { estado: 'pendiente', label: 'Esperando abono' },
     { estado: 'en_proceso', label: 'En proceso' },
     { estado: 'culminado', label: 'Listos' },
+    // Respaldo: cualquier ticket con un estado distinto a los de arriba
+    // se muestra igual acá, para que ninguno quede oculto.
+    { estado: 'otros', label: 'Otros' },
   ];
   const q = busqueda.trim().toLowerCase();
   const coincide = (s) => !q || [s.cliente, s.chapa, s.nota_pedido, s.servicio_nombre, s.operador_nombre, s.numero]
     .some(v => String(v ?? '').toLowerCase().includes(q));
   const serviciosFiltrados = servicios.filter(coincide);
   const porEstado = (estado) => serviciosFiltrados
-    .filter(s => s.estado === estado)
+    .filter(s => estado === 'otros'
+      ? !['pendiente', 'en_proceso', 'culminado'].includes(s.estado)
+      : s.estado === estado)
     .sort((a, b) => a.numero - b.numero);
   const toggleGrupo = (estado) => setColapsados(c => ({ ...c, [estado]: !c[estado] }));
 
